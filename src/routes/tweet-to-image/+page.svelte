@@ -325,7 +325,9 @@
                       <img
                         src={inlineMediaSrc(mediaSource(quoteMedia))}
                         alt={mediaAlt(quoteMedia)}
-                        class="mt-3 max-h-48 w-full rounded-xl object-cover"
+                        class="mt-3 w-full rounded-xl {imageFit === 'full'
+                          ? 'h-auto object-contain'
+                          : 'max-h-48 object-cover'}"
                         style="border:1px solid {theme.border};"
                       />
                     {/if}
