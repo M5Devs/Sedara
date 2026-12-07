@@ -23,7 +23,7 @@ No file ever stored.
 | **Tweet to Image** | PNG export with light / dim / dark themes and gradient backdrops | Browser only |
 | **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
 | **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |
-| **Font Generator** | Unicode alphabets: bold, italic, script, fraktur, monospace, fullwidth, strikethrough | Browser only |
+| **Font Generator** | 50 deduplicated Unicode alphabets across classic, boxed, effects and decorative categories, with filters and load-more | Browser only |
 | **Save to Drive** | Optional Google Drive upload with the `drive.file` scope | Browser + Google |
 
 ## Architecture

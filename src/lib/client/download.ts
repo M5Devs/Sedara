@@ -95,8 +95,12 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
 export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Clipboard permissions can be denied; fall back to execCommand below.
+    }
   }
 
   const textarea = document.createElement('textarea');
@@ -106,6 +110,9 @@ export async function copyText(text: string): Promise<void> {
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
   textarea.select();
-  document.execCommand('copy');
+
+  const copied = document.execCommand('copy');
   textarea.remove();
+
+  if (!copied) throw new Error('Copy failed');
 }

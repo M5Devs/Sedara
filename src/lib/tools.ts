@@ -99,9 +99,9 @@ export const tools: Tool[] = [
     slug: 'fonts',
     href: '/fonts',
     title: 'Font Generator',
-    short: 'Unicode text styles',
+    short: '50 Unicode text styles',
     description:
-      'Map plain text to bold, italic, script, fraktur, monospace and other Unicode alphabets. Copy with one click.',
+      'Map plain text to 50 deduplicated Unicode alphabets — bold, script, fraktur, boxed, effects and decorative wrappers — with category filters and one-click copy.',
     icon: 'text',
     group: 'create',
     clientOnly: true
