@@ -42,6 +42,8 @@ export type MediaVariant = {
   container: 'mp4' | 'other';
   resolution: { width: number; height: number } | null;
   label: string;
+  sizeBytes: number | null;
+  sizeEstimated: boolean;
 };
 
 export type MediaVideo = {

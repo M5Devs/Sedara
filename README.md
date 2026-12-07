@@ -17,7 +17,7 @@ No file ever stored.
 | Tool | What it does | Runs |
 | --- | --- | --- |
 | **Photo Downloader** | Every attached photo, rewritten to `?name=orig` for the untouched upload | Server proxy |
-| **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions | Server proxy |
+| **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback) | Server proxy |
 | **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with gifenc | Server + browser |
 | **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
 | **Tweet to Image** | PNG export with light / dim / dark themes and gradient backdrops | Browser only |
@@ -112,13 +112,18 @@ of one upload.
 
 | Endpoint | Query | Returns |
 | --- | --- | --- |
-| `GET /api/tweet` | `url` or `id` | Normalized tweet: author, text, stats, photos, video variants, GIFs |
+| `GET /api/tweet` | `url` or `id`, optional `sizes=1` | Normalized tweet: author, text, stats, photos, video variants, GIFs |
 | `GET /api/profile` | `handle`, `url`, `id:123`, or a tweet URL | Normalized profile: avatar, banner, counts, metadata |
 | `GET /api/download` | `url` | Streams media with `Content-Disposition: attachment` |
 | `GET /api/media` | `url` | Same stream with `Content-Disposition: inline` (previews, canvas, GIF conversion) |
 
+Add `sizes=1` to `/api/tweet` to include exact MP4 file sizes. Sedara issues parallel `HEAD`
+requests to `video.twimg.com` with a 2.5-second timeout; if a request fails or omits
+`Content-Length`, the size falls back to `bitrate × duration / 8` and is marked estimated
+(`sizeEstimated: true`).
+
 ```bash
-curl "http://localhost:5173/api/tweet?url=https://x.com/jack/status/20"
+curl "http://localhost:5173/api/tweet?url=https://x.com/jack/status/20&sizes=1"
 curl "http://localhost:5173/api/profile?handle=id:783214"
 curl -OJ "http://localhost:5173/api/download?url=https://pbs.twimg.com/media/....jpg?name=orig"
 ```

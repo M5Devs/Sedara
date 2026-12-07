@@ -31,8 +31,14 @@ async function getJson<T>(path: string): Promise<T> {
   return payload as T;
 }
 
-export async function loadTweet(input: string): Promise<Tweet> {
-  const data = await getJson<{ tweet: Tweet }>(`/api/tweet?url=${encodeURIComponent(input)}`);
+export async function loadTweet(
+  input: string,
+  options: { sizes?: boolean } = {}
+): Promise<Tweet> {
+  const params = new URLSearchParams({ url: input });
+  if (options.sizes) params.set('sizes', '1');
+
+  const data = await getJson<{ tweet: Tweet }>(`/api/tweet?${params.toString()}`);
   return data.tweet;
 }
 

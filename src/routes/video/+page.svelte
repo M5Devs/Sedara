@@ -9,6 +9,7 @@
   import {
     buildFilename,
     formatBitrate,
+    formatBytes,
     formatDuration,
     inlineMediaSrc
   } from '#lib/client/download';
@@ -25,7 +26,7 @@
     loading = true;
     error = '';
     try {
-      tweet = await loadTweet(input);
+      tweet = await loadTweet(input, { sizes: true });
     } catch (caught) {
       tweet = null;
       error = caught instanceof Error ? caught.message : 'Something went wrong.';
@@ -40,6 +41,19 @@
       : 'source';
     return buildFilename(['sedara', tweet?.id, `video-${index + 1}`, suffix], 'mp4');
   }
+
+  function variantMeta(variant: MediaVariant): string {
+    const parts: string[] = [];
+
+    if (variant.resolution) {
+      parts.push(`${variant.resolution.width}×${variant.resolution.height}`);
+    }
+    if (variant.sizeBytes) {
+      parts.push(`${variant.sizeEstimated ? '~' : ''}${formatBytes(variant.sizeBytes)}`);
+    }
+
+    return parts.join(' · ');
+  }
 </script>
 
 <svelte:head>
@@ -49,7 +63,7 @@
 
 <ToolHeader
   title="Video Downloader"
-  description="Every MP4 variant FxTwitter exposes, sorted by bitrate with the resolution parsed from the CDN path. Pick the quality you need — each download streams straight from video.twimg.com through the proxy."
+  description="Every MP4 variant FxTwitter exposes, sorted by bitrate with the resolution parsed from the CDN path and the file size fetched via HEAD (estimated when the CDN omits it). Pick the quality you need — each download streams straight from video.twimg.com through the proxy."
   icon="video"
   eyebrow="Media"
 />
@@ -108,9 +122,7 @@
                   label="Best quality"
                   variant="primary"
                   small={false}
-                  meta={video.best.resolution
-                    ? `${video.best.resolution.width}×${video.best.resolution.height}`
-                    : ''}
+                  meta={variantMeta(video.best)}
                 />
               {/if}
             </div>
@@ -135,6 +147,17 @@
                             ? `${variant.resolution.width}×${variant.resolution.height}`
                             : 'resolution unknown'}
                         </span>
+                        {#if variant.sizeBytes}
+                          <span class="mx-1.5">·</span>
+                          <span
+                            class="font-mono text-mist-200"
+                            title={variant.sizeEstimated
+                              ? 'Estimated from bitrate × duration'
+                              : 'Exact file size from the CDN'}
+                          >
+                            {variant.sizeEstimated ? '~' : ''}{formatBytes(variant.sizeBytes)}
+                          </span>
+                        {/if}
                         <span class="mx-1.5">·</span>
                         {formatBitrate(variant.bitrate)}
                         {#if variantIndex === 0}

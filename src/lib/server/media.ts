@@ -83,7 +83,9 @@ export function buildVideo(raw: FxRawMedia): MediaVideo | null {
         bitrate: variant.bitrate ?? 0,
         container: 'mp4' as const,
         resolution,
-        label: resolutionLabel(resolution)
+        label: resolutionLabel(resolution),
+        sizeBytes: null,
+        sizeEstimated: false
       };
     })
     .filter((variant) => {
@@ -102,7 +104,9 @@ export function buildVideo(raw: FxRawMedia): MediaVideo | null {
       bitrate: 0,
       container: 'mp4',
       resolution,
-      label: resolutionLabel(resolution)
+      label: resolutionLabel(resolution),
+      sizeBytes: null,
+      sizeEstimated: false
     });
   }
 

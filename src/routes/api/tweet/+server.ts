@@ -3,6 +3,7 @@ import { fetchTweet, FxTwitterError } from '#lib/server/fxtwitter';
 import { clientKey, errorResponse, jsonResponse } from '#lib/server/http';
 import { parseTweetId } from '#lib/parse';
 import { rateLimit } from '#lib/server/rate-limit';
+import { withVariantSizes } from '#lib/server/sizes';
 
 const LOOKUPS_PER_MINUTE = 40;
 
@@ -22,7 +23,10 @@ export const GET: RequestHandler = async ({ url, request, getClientAddress }) =>
   }
 
   try {
-    const tweet = await fetchTweet(tweetId);
+    let tweet = await fetchTweet(tweetId);
+    if (url.searchParams.get('sizes') === '1') {
+      tweet = await withVariantSizes(tweet);
+    }
     return jsonResponse({ tweet }, { cacheSeconds: 60 });
   } catch (error) {
     if (error instanceof FxTwitterError) {
