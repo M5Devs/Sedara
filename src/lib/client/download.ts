@@ -11,6 +11,19 @@ export function inlineMediaSrc(mediaUrl: string | null | undefined): string {
   return `/api/media?url=${encodeURIComponent(mediaUrl)}`;
 }
 
+const PROXYABLE_MEDIA_HOSTS = new Set(['pbs.twimg.com', 'video.twimg.com']);
+
+/** True when a URL may be routed through Sedara's host-allowlisted media proxy. */
+export function isProxyableMediaUrl(mediaUrl: string | null | undefined): boolean {
+  if (!mediaUrl) return false;
+  try {
+    const url = new URL(mediaUrl);
+    return url.protocol === 'https:' && PROXYABLE_MEDIA_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   if (!bytes || bytes <= 0) return '—';
 
