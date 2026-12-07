@@ -58,6 +58,13 @@ npm run dev
 
 Open http://localhost:5173.
 
+To expose the dev server through a tunnel, allow the tunnel hostname (comma-separated,
+a leading dot matches subdomains):
+
+```bash
+SEDARA_ALLOWED_HOSTS=.example.dev npm run dev -- --host 0.0.0.0 --port 12000
+```
+
 ### Build targets
 
 ```bash
