@@ -1,0 +1,147 @@
+export type IconName =
+  | 'photo'
+  | 'video'
+  | 'gif'
+  | 'user'
+  | 'image'
+  | 'text'
+  | 'id'
+  | 'cloud'
+  | 'sparkles'
+  | 'download'
+  | 'arrow'
+  | 'check'
+  | 'copy'
+  | 'close'
+  | 'menu'
+  | 'shield'
+  | 'zap'
+  | 'lock'
+  | 'external'
+  | 'play'
+  | 'layers'
+  | 'github';
+
+export type ToolGroup = 'media' | 'create' | 'utilities' | 'optional';
+
+export type Tool = {
+  slug: string;
+  href: string;
+  title: string;
+  short: string;
+  description: string;
+  icon: IconName;
+  group: ToolGroup;
+  badge?: string;
+  clientOnly?: boolean;
+};
+
+export const GROUP_LABELS: Record<ToolGroup, string> = {
+  media: 'Media',
+  create: 'Create',
+  utilities: 'Utilities',
+  optional: 'Optional'
+};
+
+export const tools: Tool[] = [
+  {
+    slug: 'photo',
+    href: '/photo',
+    title: 'Photo Downloader',
+    short: 'Photos in original resolution',
+    description:
+      'Pull every photo from a tweet and force ?name=orig so you get the untouched, original-resolution file.',
+    icon: 'photo',
+    group: 'media'
+  },
+  {
+    slug: 'video',
+    href: '/video',
+    title: 'Video Downloader',
+    short: 'Every MP4 quality variant',
+    description:
+      'List all MP4 variants from a tweet, sorted by bitrate with parsed resolutions, and stream the one you want.',
+    icon: 'video',
+    group: 'media'
+  },
+  {
+    slug: 'gif',
+    href: '/gif',
+    title: 'GIF Downloader',
+    short: 'MP4 loop or true .gif',
+    description:
+      'Grab the MP4 loop X uses for GIFs, or convert it to a real .gif in your browser with ffmpeg.wasm.',
+    icon: 'gif',
+    group: 'media'
+  },
+  {
+    slug: 'profile',
+    href: '/profile',
+    title: 'Avatar & Banner',
+    short: 'Full-HD profile images',
+    description:
+      'Strip _normal and size suffixes to get the full-size avatar, plus the 1500x500 profile banner.',
+    icon: 'user',
+    group: 'media'
+  },
+  {
+    slug: 'tweet-to-image',
+    href: '/tweet-to-image',
+    title: 'Tweet to Image',
+    short: 'Screenshot-style tweet cards',
+    description:
+      'Render a tweet as a crisp PNG with light, dark or dim themes and gradient backdrops. Runs entirely in your browser.',
+    icon: 'image',
+    group: 'create',
+    clientOnly: true
+  },
+  {
+    slug: 'fonts',
+    href: '/fonts',
+    title: 'Font Generator',
+    short: 'Unicode text styles',
+    description:
+      'Map plain text to bold, italic, script, fraktur, monospace and other Unicode alphabets. Copy with one click.',
+    icon: 'text',
+    group: 'create',
+    clientOnly: true
+  },
+  {
+    slug: 'counter',
+    href: '/counter',
+    title: 'Character Counter',
+    short: 'X-weighted counting',
+    description:
+      'Count the way X counts: every URL is 23 characters, CJK and emoji weigh double, with 280 and 25,000 limits.',
+    icon: 'sparkles',
+    group: 'utilities',
+    clientOnly: true
+  },
+  {
+    slug: 'id',
+    href: '/id',
+    title: 'ID Finder',
+    short: 'User and tweet IDs',
+    description:
+      'Extract numeric tweet and user IDs, account metadata and the creation time encoded in any snowflake ID.',
+    icon: 'id',
+    group: 'utilities'
+  },
+  {
+    slug: 'save',
+    href: '/save',
+    title: 'Save to Drive',
+    short: 'Optional Google Drive upload',
+    description:
+      'Send a downloaded file straight to Google Drive with the drive.file scope. Disabled until a client ID is configured.',
+    icon: 'cloud',
+    group: 'optional',
+    badge: 'Optional'
+  }
+];
+
+export function getTool(slug: string): Tool {
+  const tool = tools.find((entry) => entry.slug === slug);
+  if (!tool) throw new Error(`Unknown tool: ${slug}`);
+  return tool;
+}

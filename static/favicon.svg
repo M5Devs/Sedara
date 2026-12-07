@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sedara">
+  <defs>
+    <linearGradient id="sedara" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="55%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#sedara)" />
+  <path
+    d="M32 12l4.6 12.2L49 29l-12.4 4.8L32 46l-4.6-12.2L15 29l12.4-4.8z"
+    fill="#ffffff"
+    fill-opacity="0.95"
+  />
+  <path d="M45 41l2.2 5.8L53 49l-5.8 2.2L45 57l-2.2-5.8L37 49l5.8-2.2z" fill="#ffffff" fill-opacity="0.7" />
+</svg>

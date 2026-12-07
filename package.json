@@ -1,0 +1,37 @@
+{
+  "name": "sedara",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "build:node": "ADAPTER=node vite build",
+    "start": "node build/index.js",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "deploy": "wrangler deploy --config .svelte-kit/cloudflare/worker/wrangler.json"
+  },
+  "dependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "html-to-image": "^1.11.13"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-cloudflare": "^9.0.1",
+    "@sveltejs/adapter-node": "^6.0.6",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.1"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  }
+}

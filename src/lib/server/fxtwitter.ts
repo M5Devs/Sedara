@@ -1,0 +1,115 @@
+import type { Profile, Tweet } from '#lib/types';
+import type { FxResponse } from './fx-types';
+import { normalizeProfile, normalizeTweet } from './normalize';
+
+const FX_BASE = 'https://api.fxtwitter.com';
+const USER_AGENT = 'Sedara/0.1 (open-source, AGPL-3.0)';
+const REQUEST_TIMEOUT_MS = 9_000;
+
+export type ProfileRef = { kind: 'id'; id: string } | { kind: 'handle'; handle: string };
+
+export class FxTwitterError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = 'FxTwitterError';
+    this.status = status;
+  }
+}
+
+async function request(path: string): Promise<FxResponse> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${FX_BASE}${path}`, {
+      headers: {
+        accept: 'application/json',
+        'user-agent': USER_AGENT
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      throw new FxTwitterError('FxTwitter took too long to respond. Try again.', 504);
+    }
+    throw new FxTwitterError('Could not reach FxTwitter.', 502);
+  }
+
+  let payload: FxResponse | null = null;
+  try {
+    payload = (await response.json()) as FxResponse;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    if (response.status === 429) {
+      throw new FxTwitterError('FxTwitter is rate limiting requests. Try again in a minute.', 429);
+    }
+
+    const message = payload?.message ?? `FxTwitter responded with HTTP ${response.status}.`;
+    throw new FxTwitterError(message, response.status === 404 ? 404 : 502);
+  }
+
+  if (!payload) {
+    throw new FxTwitterError('FxTwitter returned an unreadable response.', 502);
+  }
+
+  const code = typeof payload.code === 'number' ? payload.code : 200;
+  if (code !== 200) {
+    const message =
+      typeof payload.message === 'string' && payload.message ? payload.message : 'Lookup failed.';
+    throw new FxTwitterError(message, code === 404 ? 404 : 502);
+  }
+
+  return payload;
+}
+
+export async function fetchTweet(id: string): Promise<Tweet> {
+  if (!/^\d{1,25}$/.test(id)) {
+    throw new FxTwitterError('Tweet IDs must be numeric.', 400);
+  }
+
+  const payload = await request(`/status/${id}`);
+  if (!payload.tweet) {
+    throw new FxTwitterError('That tweet could not be found.', 404);
+  }
+
+  return normalizeTweet(payload.tweet);
+}
+
+export async function fetchProfile(ref: ProfileRef): Promise<Profile> {
+  if (ref.kind === 'id' && !/^\d{1,25}$/.test(ref.id)) {
+    throw new FxTwitterError('User IDs must be numeric.', 400);
+  }
+
+  if (ref.kind === 'handle' && !/^[A-Za-z0-9_]{1,15}$/.test(ref.handle)) {
+    throw new FxTwitterError('That handle is not valid.', 400);
+  }
+
+  const path =
+    ref.kind === 'id'
+      ? `/2/profile/id:${ref.id}`
+      : `/2/profile/${encodeURIComponent(ref.handle)}`;
+
+  let payload: FxResponse;
+
+  try {
+    payload = await request(path);
+  } catch (error) {
+    if (error instanceof FxTwitterError && error.status === 404 && ref.kind === 'handle') {
+      throw new FxTwitterError(
+        `FxTwitter could not resolve @${ref.handle}. Username lookups are limited there right now — try a numeric user ID (id:1234567890) or paste one of the account's tweet URLs.`,
+        404
+      );
+    }
+    throw error;
+  }
+
+  if (!payload.user) {
+    throw new FxTwitterError('That account could not be found.', 404);
+  }
+
+  return normalizeProfile(payload.user);
+}

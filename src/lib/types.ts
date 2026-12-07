@@ -1,0 +1,94 @@
+export type TweetAuthor = {
+  id: string;
+  name: string;
+  screenName: string;
+  url: string;
+  avatarUrl: string;
+  bannerUrl: string | null;
+  description: string;
+  location: string;
+  website: { url: string; displayUrl: string } | null;
+  joined: string | null;
+  followers: number | null;
+  following: number | null;
+  likes: number | null;
+  tweets: number | null;
+  mediaCount: number | null;
+  verified: boolean;
+  protected: boolean;
+};
+
+export type TweetStats = {
+  replies: number | null;
+  retweets: number | null;
+  likes: number | null;
+  quotes: number | null;
+  bookmarks: number | null;
+  views: number | null;
+};
+
+export type MediaPhoto = {
+  kind: 'photo';
+  url: string;
+  originalUrl: string;
+  width: number | null;
+  height: number | null;
+  altText: string | null;
+};
+
+export type MediaVariant = {
+  url: string;
+  bitrate: number;
+  container: 'mp4' | 'other';
+  resolution: { width: number; height: number } | null;
+  label: string;
+};
+
+export type MediaVideo = {
+  kind: 'video' | 'gif';
+  id: string;
+  type: string;
+  url: string;
+  thumbnailUrl: string | null;
+  width: number | null;
+  height: number | null;
+  duration: number | null;
+  format: string | null;
+  variants: MediaVariant[];
+  best: MediaVariant | null;
+};
+
+export type TweetMedia = {
+  photos: MediaPhoto[];
+  videos: MediaVideo[];
+  gifs: MediaVideo[];
+  all: Array<MediaPhoto | MediaVideo>;
+};
+
+export type Tweet = {
+  id: string;
+  url: string;
+  text: string;
+  createdAt: string | null;
+  createdAtTimestamp: number | null;
+  lang: string | null;
+  source: string | null;
+  possiblySensitive: boolean;
+  author: TweetAuthor;
+  stats: TweetStats;
+  media: TweetMedia;
+};
+
+export type Profile = {
+  user: TweetAuthor;
+  avatar: { thumbnail: string; full: string };
+  banner: { full: string } | null;
+};
+
+export type ApiError = { error: string };
+
+export type ApiResult<T> = T | ApiError;
+
+export function isApiError(value: unknown): value is ApiError {
+  return typeof value === 'object' && value !== null && 'error' in value;
+}

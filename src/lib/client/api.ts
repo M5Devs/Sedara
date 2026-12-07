@@ -1,0 +1,42 @@
+import type { Profile, Tweet } from '#lib/types';
+
+async function getJson<T>(path: string): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(path, { headers: { accept: 'application/json' } });
+  } catch {
+    throw new Error('Could not reach the Sedara server. Check your connection.');
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // handled below
+  }
+
+  if (!response.ok) {
+    const message =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? String((payload as { error: unknown }).error)
+        : `Request failed (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+
+  if (!payload) {
+    throw new Error('The server returned an empty response.');
+  }
+
+  return payload as T;
+}
+
+export async function loadTweet(input: string): Promise<Tweet> {
+  const data = await getJson<{ tweet: Tweet }>(`/api/tweet?url=${encodeURIComponent(input)}`);
+  return data.tweet;
+}
+
+export async function loadProfile(input: string): Promise<Profile> {
+  const data = await getJson<{ profile: Profile }>(`/api/profile?handle=${encodeURIComponent(input)}`);
+  return data.profile;
+}

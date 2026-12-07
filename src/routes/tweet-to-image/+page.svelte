@@ -1,0 +1,294 @@
+<script lang="ts">
+  import Alert from '#lib/components/Alert.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import Spinner from '#lib/components/Spinner.svelte';
+  import ToolHeader from '#lib/components/ToolHeader.svelte';
+  import UrlForm from '#lib/components/UrlForm.svelte';
+  import { loadTweet } from '#lib/client/api';
+  import { buildFilename, formatCount, formatTimestamp, inlineMediaSrc } from '#lib/client/download';
+  import { GRADIENTS, TWEET_THEMES, getGradient, getTheme } from '#lib/client/themes';
+  import type { Tweet } from '#lib/types';
+
+  let input = $state('');
+  let loading = $state(false);
+  let error = $state('');
+  let tweet = $state<Tweet | null>(null);
+
+  let themeId = $state<'light' | 'dim' | 'dark'>('dim');
+  let gradientId = $state('aurora');
+  let watermark = $state(true);
+
+  let exporting = $state(false);
+  let exportError = $state('');
+
+  let exportEl = $state<HTMLDivElement>();
+
+  const theme = $derived(getTheme(themeId));
+  const gradient = $derived(getGradient(gradientId));
+  const photos = $derived(tweet?.media.photos.slice(0, 4) ?? []);
+  const extraPhotos = $derived(Math.max(0, (tweet?.media.photos.length ?? 0) - 4));
+  const canvasStyle = $derived(
+    gradient.id === 'none'
+      ? `background-color:${theme.surface};`
+      : `background-image:${gradient.css};`
+  );
+
+  async function run() {
+    loading = true;
+    error = '';
+    try {
+      tweet = await loadTweet(input);
+    } catch (caught) {
+      tweet = null;
+      error = caught instanceof Error ? caught.message : 'Something went wrong.';
+    } finally {
+      loading = false;
+    }
+  }
+
+  function clear() {
+    tweet = null;
+    input = '';
+    error = '';
+    exportError = '';
+  }
+
+  async function exportPng() {
+    if (!exportEl || !tweet || exporting) return;
+
+    exporting = true;
+    exportError = '';
+
+    try {
+      const { toPng } = await import('html-to-image');
+      await document.fonts?.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+
+      const dataUrl = await toPng(exportEl, {
+        pixelRatio: 2,
+        cacheBust: true,
+        backgroundColor: gradient.id === 'none' ? theme.surface : undefined
+      });
+
+      const anchor = document.createElement('a');
+      anchor.href = dataUrl;
+      anchor.download = buildFilename(['sedara', tweet.id], 'png');
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch (caught) {
+      exportError = caught instanceof Error ? caught.message : 'Could not render the image.';
+    } finally {
+      exporting = false;
+    }
+  }
+</script>
+
+<svelte:head>
+  <title>Tweet to Image · Sedara</title>
+  <meta name="description" content="Render a tweet as a crisp PNG with light, dark and dim themes." />
+</svelte:head>
+
+<ToolHeader
+  title="Tweet to Image"
+  description="Turn a tweet into a share-ready PNG. Pick a theme and a gradient backdrop, then export at 2× resolution. Rendering happens entirely in your browser with html-to-image — the tweet never leaves your device."
+  icon="image"
+  eyebrow="Create"
+  clientOnly
+/>
+
+<div class="mt-8 space-y-6">
+  <div class="card p-5 sm:p-6">
+    <UrlForm
+      bind:value={input}
+      onsubmit={run}
+      {loading}
+      submitLabel="Load tweet"
+      examples={['https://x.com/SpaceX/status/1732824684683784516']}
+      hint="Photos are loaded through the Sedara proxy so the canvas stays untainted."
+    />
+  </div>
+
+  {#if error}
+    <Alert message={error} />
+  {/if}
+
+  {#if tweet}
+    <div class="card space-y-5 p-5">
+      <div class="flex flex-wrap items-end justify-between gap-5">
+        <div class="space-y-2">
+          <p class="label">Theme</p>
+          <div class="flex flex-wrap gap-2">
+            {#each TWEET_THEMES as option (option.id)}
+              <button
+                type="button"
+                class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition {themeId ===
+                option.id
+                  ? 'ring-2 ring-brand-500/60'
+                  : 'hover:brightness-110'}"
+                style="background:{option.surface}; color:{option.text}; border-color:{option.border};"
+                aria-pressed={themeId === option.id}
+                onclick={() => (themeId = option.id)}
+              >
+                {option.name}
+              </button>
+            {/each}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="label">Backdrop</p>
+          <div class="flex flex-wrap gap-2">
+            {#each GRADIENTS as option (option.id)}
+              <button
+                type="button"
+                class="h-8 w-8 rounded-full border transition {gradientId === option.id
+                  ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-ink-850'
+                  : 'border-ink-600 hover:scale-105'}"
+                style="background:{option.id === 'none'
+                  ? theme.surface
+                  : option.css};"
+                title={option.name}
+                aria-label={option.name}
+                aria-pressed={gradientId === option.id}
+                onclick={() => (gradientId = option.id)}
+              ></button>
+            {/each}
+          </div>
+        </div>
+
+        <label class="flex cursor-pointer items-center gap-2 text-xs text-mist-300">
+          <input type="checkbox" bind:checked={watermark} class="h-4 w-4 accent-brand-500" />
+          Watermark
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn btn-primary" onclick={exportPng} disabled={exporting}>
+          {#if exporting}<Spinner size={15} />{/if}
+          {exporting ? 'Rendering…' : 'Download PNG'}
+        </button>
+        <button type="button" class="btn btn-secondary" onclick={clear}>Clear</button>
+        <span class="text-xs text-mist-500">Exports at 1280px wide (2× of 640).</span>
+      </div>
+
+      {#if exportError}
+        <Alert message={exportError} />
+      {/if}
+    </div>
+
+    <div class="overflow-x-auto pb-2">
+      <div
+        bind:this={exportEl}
+        class="inline-block w-[640px] rounded-3xl p-8"
+        style={canvasStyle}
+      >
+        <article
+          class="overflow-hidden rounded-2xl"
+          style="background:{theme.surface}; color:{theme.text}; border:1px solid {theme.border}; box-shadow:0 24px 60px -24px rgba(0,0,0,0.6);"
+        >
+          <div class="p-7">
+            <div class="flex items-start gap-3">
+              <img
+                src={inlineMediaSrc(tweet.author.avatarUrl)}
+                alt=""
+                class="h-12 w-12 rounded-full object-cover"
+                style="border:1px solid {theme.border};"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="truncate text-[15px] font-bold" style="color:{theme.text};">
+                    {tweet.author.name}
+                  </span>
+                  {#if tweet.author.verified}
+                    <span style="color:{theme.accent};" title="Verified"><Icon name="check" size={14} /></span>
+                  {/if}
+                </div>
+                <div class="text-[13px]" style="color:{theme.textMuted};">
+                  @{tweet.author.screenName}
+                </div>
+              </div>
+              <svg
+                viewBox="0 0 24 24"
+                class="mt-0.5 h-5 w-5 shrink-0"
+                fill="currentColor"
+                style="color:{theme.text};"
+                aria-hidden="true"
+              >
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+                />
+              </svg>
+            </div>
+
+            <p
+              class="mt-4 text-[19px] leading-[1.45] break-words whitespace-pre-wrap"
+              style="color:{theme.text};"
+            >
+              {tweet.text}
+            </p>
+
+            {#if photos.length > 0}
+              <div
+                class="mt-4 grid gap-1 overflow-hidden rounded-2xl"
+                style="border:1px solid {theme.border}; grid-template-columns:{photos.length === 1
+                  ? '1fr'
+                  : '1fr 1fr'};"
+              >
+                {#each photos as photo, index (photo.originalUrl)}
+                  <div
+                    class="relative"
+                    style="background:{theme.surfaceMuted};{photos.length === 3 && index === 0
+                      ? 'grid-column: span 2;'
+                      : ''}"
+                  >
+                    <img
+                      src={inlineMediaSrc(photo.originalUrl)}
+                      alt={photo.altText ?? ''}
+                      class={photos.length === 1
+                        ? 'aspect-[16/10] w-full object-cover'
+                        : photos.length === 3 && index === 0
+                          ? 'aspect-[2/1] w-full object-cover'
+                          : 'aspect-square w-full object-cover'}
+                    />
+                    {#if index === 3 && extraPhotos > 0}
+                      <div
+                        class="absolute inset-0 grid place-items-center text-2xl font-bold text-white"
+                        style="background:rgba(0,0,0,0.55);"
+                      >
+                        +{extraPhotos}
+                      </div>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            {/if}
+
+            <div class="mt-4 text-[13px]" style="color:{theme.textMuted};">
+              {formatTimestamp(tweet.createdAtTimestamp)}
+              {#if tweet.stats.views !== null}
+                <span> · </span>
+                <span>{formatCount(tweet.stats.views)} views</span>
+              {/if}
+            </div>
+
+            <div
+              class="mt-4 flex gap-6 border-t pt-4 text-[13px]"
+              style="border-color:{theme.border}; color:{theme.textMuted};"
+            >
+              <span><strong style="color:{theme.text};">{formatCount(tweet.stats.replies)}</strong> replies</span>
+              <span><strong style="color:{theme.text};">{formatCount(tweet.stats.retweets)}</strong> reposts</span>
+              <span><strong style="color:{theme.text};">{formatCount(tweet.stats.likes)}</strong> likes</span>
+            </div>
+
+            {#if watermark}
+              <div class="mt-4 text-[11px]" style="color:{theme.textMuted}; opacity:0.75;">
+                made with sedara
+              </div>
+            {/if}
+          </div>
+        </article>
+      </div>
+    </div>
+  {/if}
+</div>

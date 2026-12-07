@@ -1,0 +1,177 @@
+<script lang="ts">
+  import Alert from '#lib/components/Alert.svelte';
+  import DownloadButton from '#lib/components/DownloadButton.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import ToolHeader from '#lib/components/ToolHeader.svelte';
+  import TweetPreview from '#lib/components/TweetPreview.svelte';
+  import UrlForm from '#lib/components/UrlForm.svelte';
+  import { loadTweet } from '#lib/client/api';
+  import {
+    buildFilename,
+    formatBitrate,
+    formatDuration,
+    inlineMediaSrc
+  } from '#lib/client/download';
+  import type { MediaVariant, MediaVideo, Tweet } from '#lib/types';
+
+  let input = $state('');
+  let loading = $state(false);
+  let error = $state('');
+  let tweet = $state<Tweet | null>(null);
+
+  const videos = $derived(tweet?.media.videos ?? []);
+
+  async function run() {
+    loading = true;
+    error = '';
+    try {
+      tweet = await loadTweet(input);
+    } catch (caught) {
+      tweet = null;
+      error = caught instanceof Error ? caught.message : 'Something went wrong.';
+    } finally {
+      loading = false;
+    }
+  }
+
+  function filenameFor(video: MediaVideo, variant: MediaVariant, index: number): string {
+    const suffix = variant.resolution
+      ? `${variant.resolution.width}x${variant.resolution.height}`
+      : 'source';
+    return buildFilename(['sedara', tweet?.id, `video-${index + 1}`, suffix], 'mp4');
+  }
+</script>
+
+<svelte:head>
+  <title>Video Downloader · Sedara</title>
+  <meta name="description" content="List and download every MP4 quality variant from an X video." />
+</svelte:head>
+
+<ToolHeader
+  title="Video Downloader"
+  description="Every MP4 variant FxTwitter exposes, sorted by bitrate with the resolution parsed from the CDN path. Pick the quality you need — each download streams straight from video.twimg.com through the proxy."
+  icon="video"
+  eyebrow="Media"
+/>
+
+<div class="mt-8 space-y-6">
+  <div class="card p-5 sm:p-6">
+    <UrlForm
+      bind:value={input}
+      onsubmit={run}
+      {loading}
+      submitLabel="Get videos"
+      examples={['https://x.com/SpaceX/status/1732824684683784516']}
+      hint="HLS playlists are ignored; only direct video/mp4 variants are listed."
+    />
+  </div>
+
+  {#if error}
+    <Alert message={error} />
+  {/if}
+
+  {#if tweet}
+    <TweetPreview {tweet} />
+
+    {#if videos.length === 0}
+      <Alert
+        type="info"
+        message="This tweet has no video attachments. Animated GIFs live in the GIF downloader."
+      />
+    {:else}
+      {#each videos as video, index (video.id)}
+        <article class="card overflow-hidden">
+          <div class="grid gap-5 p-4 sm:p-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <div class="space-y-3">
+              <div class="relative overflow-hidden rounded-xl border border-ink-700 bg-black">
+                {#if video.thumbnailUrl}
+                  <img
+                    src={inlineMediaSrc(video.thumbnailUrl)}
+                    alt="Video thumbnail"
+                    class="aspect-video w-full object-cover"
+                    loading="lazy"
+                  />
+                {:else}
+                  <div class="grid aspect-video place-items-center text-mist-500">
+                    <Icon name="video" size={28} />
+                  </div>
+                {/if}
+                <span class="absolute right-2 bottom-2 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white">
+                  {formatDuration(video.duration)}
+                </span>
+              </div>
+
+              {#if video.best}
+                <DownloadButton
+                  url={video.best.url}
+                  filename={filenameFor(video, video.best, index)}
+                  label="Best quality"
+                  variant="primary"
+                  small={false}
+                  meta={video.best.resolution
+                    ? `${video.best.resolution.width}×${video.best.resolution.height}`
+                    : ''}
+                />
+              {/if}
+            </div>
+
+            <div class="min-w-0 space-y-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base font-semibold text-white">Video {index + 1}</h2>
+                {#if video.width && video.height}
+                  <span class="chip">{video.width}×{video.height}</span>
+                {/if}
+                <span class="chip">{video.variants.length} MP4 variant{video.variants.length === 1 ? '' : 's'}</span>
+              </div>
+
+              <div class="space-y-2">
+                {#each video.variants as variant, variantIndex (variant.url)}
+                  <div class="table-row">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <span class="badge-brand">{variant.label}</span>
+                      <div class="min-w-0 text-xs text-mist-400">
+                        <span class="font-mono text-mist-200">
+                          {variant.resolution
+                            ? `${variant.resolution.width}×${variant.resolution.height}`
+                            : 'resolution unknown'}
+                        </span>
+                        <span class="mx-1.5">·</span>
+                        {formatBitrate(variant.bitrate)}
+                        {#if variantIndex === 0}
+                          <span class="ml-1.5 text-aqua-300">best</span>
+                        {/if}
+                      </div>
+                    </div>
+
+                    <DownloadButton
+                      url={variant.url}
+                      filename={filenameFor(video, variant, index)}
+                      label="Download"
+                    />
+                  </div>
+                {/each}
+              </div>
+
+              {#if video.best}
+                <details class="group">
+                  <summary class="cursor-pointer text-xs font-medium text-mist-500 select-none hover:text-mist-300">
+                    Preview stream
+                  </summary>
+                  <!-- svelte-ignore a11y_media_has_caption -->
+                  <video
+                    class="mt-2 w-full rounded-xl border border-ink-700 bg-black"
+                    controls
+                    preload="none"
+                    playsinline
+                    poster={video.thumbnailUrl ? inlineMediaSrc(video.thumbnailUrl) : undefined}
+                    src={inlineMediaSrc(video.best.url)}
+                  ></video>
+                </details>
+              {/if}
+            </div>
+          </div>
+        </article>
+      {/each}
+    {/if}
+  {/if}
+</div>

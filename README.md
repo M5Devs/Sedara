@@ -1,0 +1,189 @@
+# Sedara
+
+**Download and remix media from X.** Sedara is an open-source SvelteKit app that reads public
+tweet and profile metadata from [FxTwitter](https://github.com/FxEmbed/FxEmbed), then streams
+original files through a narrow, host-allowlisted proxy. No X API keys. No server bill by default.
+No file ever stored.
+
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-8b5cf6.svg)](./LICENSE)
+[![SvelteKit](https://img.shields.io/badge/SvelteKit-3-ff3e00.svg)](https://svelte.dev/docs/kit)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06b6d4.svg)](https://tailwindcss.com)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020.svg)](https://developers.cloudflare.com/workers/)
+
+---
+
+## Tools
+
+| Tool | What it does | Runs |
+| --- | --- | --- |
+| **Photo Downloader** | Every attached photo, rewritten to `?name=orig` for the untouched upload | Server proxy |
+| **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions | Server proxy |
+| **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with ffmpeg.wasm | Server + browser |
+| **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
+| **Tweet to Image** | PNG export with light / dim / dark themes and gradient backdrops | Browser only |
+| **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
+| **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |
+| **Font Generator** | Unicode alphabets: bold, italic, script, fraktur, monospace, fullwidth, strikethrough | Browser only |
+| **Save to Drive** | Optional Google Drive upload with the `drive.file` scope | Browser + Google |
+
+## Architecture
+
+```
+Browser ──► SvelteKit routes (Cloudflare Workers or Node)
+              │
+              ├─ /api/tweet, /api/profile ──► api.fxtwitter.com   (metadata only)
+              │
+              └─ /api/download, /api/media ──► pbs.twimg.com
+                                              video.twimg.com      (streamed bytes)
+
+Browser ──► html-to-image / ffmpeg.wasm / Unicode maps / counter   (no server round-trip)
+```
+
+- **Zero server cost:** the default adapter is `@sveltejs/adapter-cloudflare`. Every server
+  endpoint uses only `fetch`, `Request`, `Response` and `ReadableStream`, so `adapter-node`
+  produces an equivalent self-hostable server with no code changes.
+- **Streaming only:** the proxy hands `upstream.body` straight to the client. Videos are never
+  buffered in memory; range requests are forwarded so previews can seek.
+- **Lightweight:** no `googleapis`, no `yt-dlp`, no server-side `ffmpeg`. The only runtime
+  dependencies are `html-to-image` and `@ffmpeg/ffmpeg`.
+
+## Quick start
+
+```bash
+git clone https://github.com/your-org/sedara.git
+cd sedara
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+### Build targets
+
+```bash
+npm run build        # Cloudflare Workers (.svelte-kit/cloudflare)
+npm run build:node   # Node server (build/index.js)
+npm start            # run the Node build
+```
+
+Deploy to Cloudflare with Wrangler:
+
+```bash
+npm run build
+npm run deploy
+```
+
+The adapter writes a ready-to-deploy Worker config to
+`.svelte-kit/cloudflare/worker/wrangler.json`, and the `deploy` script points Wrangler at it.
+The repository's root `wrangler.jsonc` sets the Worker name, compatibility date, and observability.
+
+## Configuration
+
+SvelteKit 3 declares environment variables in `src/env.ts` and exposes them through
+`$app/env/public`. Both variables are optional.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PUBLIC_GOOGLE_CLIENT_ID` | empty | Enables **Save to Drive**. Empty hides the integration. |
+| `PUBLIC_FFMPEG_CORE_BASE` | jsDelivr `@ffmpeg/core@0.12.10` | Where the single-threaded ffmpeg core is loaded from. |
+
+For local development, copy `.env.example` to `.env` and fill in what you need. On Cloudflare,
+set them as Worker variables (`wrangler.jsonc` → `vars`, or the dashboard). On Node, export them
+before `npm start`.
+
+### Enabling Save to Drive
+
+1. Create a **Web application** OAuth client in the Google Cloud console.
+2. Enable the **Google Drive API** for that project.
+3. Add your origin (e.g. `http://localhost:5173`) as an authorized JavaScript origin.
+4. Set `PUBLIC_GOOGLE_CLIENT_ID` and rebuild.
+
+Sedara requests only `https://www.googleapis.com/auth/drive.file`: it can create files and manage
+the ones it created, and cannot read the rest of your Drive. Tokens live in memory for the length
+of one upload.
+
+## API
+
+| Endpoint | Query | Returns |
+| --- | --- | --- |
+| `GET /api/tweet` | `url` or `id` | Normalized tweet: author, text, stats, photos, video variants, GIFs |
+| `GET /api/profile` | `handle`, `url`, `id:123`, or a tweet URL | Normalized profile: avatar, banner, counts, metadata |
+| `GET /api/download` | `url` | Streams media with `Content-Disposition: attachment` |
+| `GET /api/media` | `url` | Same stream with `Content-Disposition: inline` (previews, canvas, GIF conversion) |
+
+```bash
+curl "http://localhost:5173/api/tweet?url=https://x.com/jack/status/20"
+curl "http://localhost:5173/api/profile?handle=id:783214"
+curl -OJ "http://localhost:5173/api/download?url=https://pbs.twimg.com/media/....jpg?name=orig"
+```
+
+## Security model
+
+- **Host allowlist:** `/api/download` and `/api/media` accept only `https://pbs.twimg.com` and
+  `https://video.twimg.com`. Credentials in URLs, non-standard ports, non-HTTPS schemes and
+  lookalike hostnames are rejected.
+- **No redirects:** upstream requests use `redirect: 'manual'`; a redirect is a 502, so the
+  allowlist cannot be bypassed with a 30x.
+- **No buffering:** `new Response(upstream.body, { headers })` pipes bytes directly.
+- **Attachment by default:** downloads carry `Content-Disposition: attachment` and media responses
+  carry `default-src 'none'; sandbox`.
+- **Best-effort rate limits:** per-instance token buckets on every API route. Serverless isolates
+  make this approximate; put Cloudflare Rate Limiting or a WAF rule in front for hard quotas.
+- **No secrets in the client:** the Drive access token never touches the Sedara server.
+
+## GIF conversion
+
+X stores GIFs as silent MP4 loops. Sedara offers two buttons:
+
+- **Download MP4 (Fast)** — streams the loop immediately.
+- **Convert & Download as .GIF** — fetches the MP4 through `/api/download` (so CORS cannot block
+  it), loads the **single-threaded** `@ffmpeg/core` build (no COOP/COEP headers required), and
+  encodes with `palettegen` / `paletteuse` at 480 px wide and 15 fps. Progress and cancel are
+  wired to the UI. The core is cached by the browser for the rest of the session.
+
+## Known limitations
+
+- **FxTwitter username lookups are currently limited.** Profile requests by `@handle` may return
+  “User not found” upstream. Sedara therefore also accepts `id:783214`, bare numeric user IDs, and
+  tweet URLs (it reads the author ID from the tweet). The UI explains this in the error message.
+- FxTwitter rate limits apply on top of Sedara's own limits.
+- Media can disappear from X's CDN at any time; the proxy then returns a 404.
+- The in-memory rate limiter is per instance, not global.
+- `.gif` conversion runs in the browser and is limited by device memory for very long clips.
+
+## Project structure
+
+```
+src/
+├─ env.ts                  # SvelteKit 3 env declarations
+├─ hooks.server.ts         # baseline security headers
+├─ lib/
+│  ├─ client/              # api, download, counter, fonts, themes, gif, drive, config
+│  ├─ components/          # UI primitives (Icon, UrlForm, TweetPreview, …)
+│  ├─ server/              # fxtwitter, normalize, media, proxy, urls, rate-limit, http
+│  ├─ parse.ts             # shared URL/ID parsing
+│  ├─ snowflake.ts         # ID → timestamp decoding
+│  ├─ tools.ts             # navigation metadata
+│  └─ types.ts
+└─ routes/
+   ├─ +layout.svelte       # sidebar shell
+   ├─ +page.svelte         # landing page
+   ├─ photo/ video/ gif/ profile/ tweet-to-image/ counter/ id/ fonts/ save/
+   └─ api/{tweet,profile,download,media}/+server.ts
+```
+
+SvelteKit 3 keeps configuration in `vite.config.ts` — there is no `svelte.config.js`. Internal
+imports use the `#lib/*` subpath mapping declared in `package.json`.
+
+## Contributing
+
+Issues and pull requests are welcome. Run `npm run check` and `npm run build` before opening a PR.
+
+## License
+
+Sedara is licensed under the **GNU Affero General Public License v3.0 or later**. See
+[LICENSE](./LICENSE). If you run a modified version as a network service, the AGPL requires you
+to offer its source to users.
+
+Sedara is not affiliated with X Corp. Metadata is provided by FxTwitter; media remains the
+property of its respective owners.

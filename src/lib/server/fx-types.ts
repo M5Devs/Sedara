@@ -1,0 +1,74 @@
+/** Shapes returned by https://api.fxtwitter.com — only the fields we read. */
+export type FxRawWebsite = { url?: string; display_url?: string } | null;
+
+export type FxRawAuthor = {
+  id?: string;
+  screen_name?: string;
+  name?: string;
+  url?: string;
+  avatar_url?: string;
+  banner_url?: string;
+  description?: string;
+  location?: string;
+  joined?: string;
+  followers?: number;
+  following?: number;
+  likes?: number;
+  tweets?: number;
+  statuses?: number;
+  media_count?: number;
+  website?: FxRawWebsite;
+  verification?: { verified?: boolean } | null;
+  protected?: boolean;
+};
+
+export type FxRawVariant = {
+  url?: string;
+  bitrate?: number;
+  content_type?: string;
+  container?: string;
+};
+
+export type FxRawMedia = {
+  id?: string;
+  type?: string;
+  url?: string;
+  thumbnail_url?: string;
+  width?: number;
+  height?: number;
+  duration?: number;
+  format?: string;
+  altText?: string;
+  variants?: FxRawVariant[];
+};
+
+export type FxRawTweet = {
+  id?: string;
+  url?: string;
+  text?: string;
+  raw_text?: { text?: string; display_text_range?: [number, number] };
+  created_at?: string;
+  created_timestamp?: number;
+  lang?: string;
+  source?: string;
+  possibly_sensitive?: boolean;
+  author?: FxRawAuthor;
+  replies?: number;
+  retweets?: number;
+  likes?: number;
+  quotes?: number;
+  bookmarks?: number;
+  views?: number | null;
+  media?: {
+    all?: FxRawMedia[];
+    videos?: FxRawMedia[];
+    photos?: FxRawMedia[];
+  } | null;
+};
+
+export type FxResponse = {
+  code?: number;
+  message?: string;
+  tweet?: FxRawTweet;
+  user?: FxRawAuthor;
+};
