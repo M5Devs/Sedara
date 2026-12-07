@@ -1,9 +1,5 @@
-import {
-  contentDisposition,
-  extensionForContentType,
-  filenameFromUrl,
-  sanitizeFilename
-} from './urls';
+import { contentDisposition, sanitizeFilename } from '#lib/filename';
+import { extensionForContentType, filenameFromUrl } from './urls';
 
 const FETCH_TIMEOUT_MS = 20_000;
 const USER_AGENT = 'Sedara/0.1 (open-source, AGPL-3.0)';

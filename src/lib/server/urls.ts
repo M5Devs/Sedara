@@ -11,6 +11,22 @@ const allowedHosts = new Set<string>(ALLOWED_MEDIA_HOSTS);
 const MAX_URL_LENGTH = 2048;
 const MAX_FILENAME_LENGTH = 120;
 
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'application/x-mpegURL': 'm3u8'
+};
+
+export function extensionForContentType(contentType: string | null | undefined): string {
+  if (!contentType) return 'bin';
+  return EXTENSIONS[contentType.split(';')[0]!.trim().toLowerCase()] ?? 'bin';
+}
+
 export class MediaUrlError extends Error {
   readonly status = 400;
 
@@ -54,34 +70,6 @@ export function assertAllowedMediaUrl(raw: string | null): URL {
   return url;
 }
 
-/** Removes path separators, control characters and leading dots from a filename. */
-export function sanitizeFilename(input: string | null, fallback: string): string {
-  const base = (input ?? '').split(/[\\/]/).pop() ?? '';
-  const cleaned = base
-    .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^[.-]+/, '')
-    .slice(0, MAX_FILENAME_LENGTH);
-
-  return cleaned || fallback;
-}
-
-const EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'video/mp4': 'mp4',
-  'video/webm': 'webm',
-  'application/x-mpegURL': 'm3u8'
-};
-
-export function extensionForContentType(contentType: string | null | undefined): string {
-  if (!contentType) return 'bin';
-  return EXTENSIONS[contentType.split(';')[0]!.trim().toLowerCase()] ?? 'bin';
-}
-
 /** Builds a safe fallback filename from the upstream URL path. */
 export function filenameFromUrl(url: URL, fallbackExtension: string): string {
   const segment = url.pathname.split('/').filter(Boolean).pop() ?? '';
@@ -100,10 +88,4 @@ export function filenameFromUrl(url: URL, fallbackExtension: string): string {
     return `${cleaned.slice(0, MAX_FILENAME_LENGTH)}.${fallbackExtension}`;
   }
   return `sedara-media.${fallbackExtension}`;
-}
-
-/** RFC 6266 / 5987 Content-Disposition value with an ASCII fallback. */
-export function contentDisposition(type: 'attachment' | 'inline', filename: string): string {
-  const ascii = filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
-  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }

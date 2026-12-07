@@ -7,13 +7,8 @@
   import TweetPreview from '#lib/components/TweetPreview.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
   import { loadTweet } from '#lib/client/api';
-  import {
-    buildFilename,
-    downloadBlob,
-    downloadHref,
-    formatDuration,
-    inlineMediaSrc
-  } from '#lib/client/download';
+  import { downloadBlob, downloadHref, formatDuration, inlineMediaSrc } from '#lib/client/download';
+  import { buildMediaFilename } from '#lib/filename';
   import { convertMp4ToGif } from '#lib/client/gif';
   import type { MediaVideo, Tweet } from '#lib/types';
 
@@ -43,8 +38,15 @@
     }
   }
 
-  function mp4Filename(gif: MediaVideo, index: number): string {
-    return buildFilename(['sedara', tweet?.id, `gif-${index + 1}-loop`], 'mp4');
+  function filenameFor(index: number, extension: 'mp4' | 'gif'): string {
+    return buildMediaFilename({
+      authorName: tweet?.author.name || tweet?.author.screenName,
+      text: tweet?.text,
+      tweetId: tweet?.id,
+      extension,
+      index,
+      total: gifs.length
+    });
   }
 
   async function convert(gif: MediaVideo, index: number) {
@@ -67,7 +69,7 @@
         }
       });
 
-      downloadBlob(blob, buildFilename(['sedara', tweet?.id, `gif-${index + 1}`], 'gif'));
+      downloadBlob(blob, filenameFor(index, 'gif'));
       stage = 'Saved to your downloads.';
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === 'AbortError') {
@@ -165,7 +167,7 @@
                 {#if gif.best}
                   <DownloadButton
                     url={gif.best.url}
-                    filename={mp4Filename(gif, index)}
+                    filename={filenameFor(index, 'mp4')}
                     label="Download MP4 (Fast)"
                     variant="primary"
                   />

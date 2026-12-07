@@ -7,13 +7,8 @@
   import TweetPreview from '#lib/components/TweetPreview.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
   import { loadTweet } from '#lib/client/api';
-  import {
-    buildFilename,
-    copyText,
-    downloadHref,
-    extensionFromUrl,
-    inlineMediaSrc
-  } from '#lib/client/download';
+  import { copyText, downloadHref, extensionFromUrl, inlineMediaSrc } from '#lib/client/download';
+  import { buildMediaFilename } from '#lib/filename';
   import { downloadMediaZip, type ZipProgress } from '#lib/client/zip';
   import type { MediaPhoto, Tweet } from '#lib/types';
 
@@ -47,8 +42,14 @@
   }
 
   function filenameFor(photo: MediaPhoto, index: number): string {
-    const extension = extensionFromUrl(photo.originalUrl, 'jpg');
-    return buildFilename(['sedara', tweet?.id, `photo-${index + 1}`], extension);
+    return buildMediaFilename({
+      authorName: tweet?.author.name || tweet?.author.screenName,
+      text: tweet?.text,
+      tweetId: tweet?.id,
+      extension: extensionFromUrl(photo.originalUrl, 'jpg'),
+      index,
+      total: photos.length
+    });
   }
 
   function downloadAll() {
@@ -94,7 +95,12 @@
       }));
       await downloadMediaZip(
         entries,
-        buildFilename(['sedara', tweet.id, 'photos'], 'zip'),
+        buildMediaFilename({
+          authorName: tweet.author.name || tweet.author.screenName,
+          text: tweet.text,
+          tweetId: tweet.id,
+          extension: 'zip'
+        }),
         (progress) => {
           zipProgress = progress;
         }

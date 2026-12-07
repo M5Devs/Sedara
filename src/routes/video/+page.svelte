@@ -8,7 +8,6 @@
   import UrlForm from '#lib/components/UrlForm.svelte';
   import { loadTweet } from '#lib/client/api';
   import {
-    buildFilename,
     downloadBlob,
     downloadHref,
     formatBitrate,
@@ -16,6 +15,7 @@
     formatDuration,
     inlineMediaSrc
   } from '#lib/client/download';
+  import { buildMediaFilename } from '#lib/filename';
   import type { MediaVariant, MediaVideo, Tweet } from '#lib/types';
 
   let input = $state('');
@@ -40,11 +40,15 @@
     }
   }
 
-  function filenameFor(video: MediaVideo, variant: MediaVariant, index: number): string {
-    const suffix = variant.resolution
-      ? `${variant.resolution.width}x${variant.resolution.height}`
-      : 'source';
-    return buildFilename(['sedara', tweet?.id, `video-${index + 1}`, suffix], 'mp4');
+  function filenameFor(index: number): string {
+    return buildMediaFilename({
+      authorName: tweet?.author.name || tweet?.author.screenName,
+      text: tweet?.text,
+      tweetId: tweet?.id,
+      extension: 'mp4',
+      index,
+      total: videos.length
+    });
   }
 
   function variantMeta(variant: MediaVariant): string {
@@ -134,7 +138,14 @@
 
       downloadBlob(
         encodeWav(decoded),
-        buildFilename(['sedara', tweet?.id, `audio-${index + 1}`], 'wav')
+        buildMediaFilename({
+          authorName: tweet?.author.name || tweet?.author.screenName,
+          text: tweet?.text,
+          tweetId: tweet?.id,
+          extension: 'wav',
+          index,
+          total: videos.length
+        })
       );
     } catch (caught) {
       audioError = caught instanceof Error ? caught.message : 'Could not extract audio from this video.';
@@ -211,7 +222,7 @@
                 <div class="space-y-2">
                   <DownloadButton
                     url={video.best.url}
-                    filename={filenameFor(video, video.best, index)}
+                    filename={filenameFor(index)}
                     label="Best quality"
                     variant="primary"
                     small={false}
@@ -271,7 +282,7 @@
 
                     <DownloadButton
                       url={variant.url}
-                      filename={filenameFor(video, variant, index)}
+                      filename={filenameFor(index)}
                       label="Download"
                     />
                   </div>
