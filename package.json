@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "license": "AGPL-3.0-or-later",
+  "license": "AGPL-3.0",
+  "repository": "https://github.com/M5Devs/Sedara",
+  "homepage": "https://github.com/M5Devs/Sedara",
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",

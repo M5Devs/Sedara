@@ -1,7 +1,12 @@
 node_modules
 .svelte-kit
 build
+dist
+.output
 .wrangler
+.dev.vars
+coverage
+*.tsbuildinfo
 .env
 .env.*
 !.env.example

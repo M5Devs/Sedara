@@ -5,7 +5,9 @@ tweet and profile metadata from [FxTwitter](https://github.com/FxEmbed/FxEmbed),
 original files through a narrow, host-allowlisted proxy. No X API keys. No server bill by default.
 No file ever stored.
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-8b5cf6.svg)](./LICENSE)
+**Repository:** [github.com/M5Devs/Sedara](https://github.com/M5Devs/Sedara)
+
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-8b5cf6.svg)](https://github.com/M5Devs/Sedara/blob/main/LICENSE)
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-3-ff3e00.svg)](https://svelte.dev/docs/kit)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06b6d4.svg)](https://tailwindcss.com)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020.svg)](https://developers.cloudflare.com/workers/)
@@ -50,7 +52,7 @@ Browser ──► html-to-image / gifenc / Unicode maps / counter   (no server r
 ## Quick start
 
 ```bash
-git clone https://github.com/your-org/sedara.git
+git clone https://github.com/M5Devs/Sedara.git
 cd sedara
 npm install
 npm run dev
@@ -65,24 +67,54 @@ a leading dot matches subdomains):
 SEDARA_ALLOWED_HOSTS=.example.dev npm run dev -- --host 0.0.0.0 --port 12000
 ```
 
-### Build targets
+## Self-hosting
+
+The default build targets **Cloudflare Workers**. The same SvelteKit app also builds to a
+standalone **Node.js** server with `adapter-node`; no route or API code changes are required.
+
+### Cloudflare Workers (recommended)
 
 ```bash
-npm run build        # Cloudflare Workers (.svelte-kit/cloudflare)
-npm run build:node   # Node server (build/index.js)
-npm start            # run the Node build
-```
-
-Deploy to Cloudflare with Wrangler:
-
-```bash
+npm ci
 npm run build
+npx wrangler login          # or set CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID
 npm run deploy
 ```
 
-The adapter writes a ready-to-deploy Worker config to
-`.svelte-kit/cloudflare/worker/wrangler.json`, and the `deploy` script points Wrangler at it.
-The repository's root `wrangler.jsonc` sets the Worker name, compatibility date, and observability.
+`npm run deploy` runs `wrangler deploy` against the generated Worker config at
+`.svelte-kit/cloudflare/worker/wrangler.json`. The root `wrangler.jsonc` sets the Worker name,
+compatibility date, and observability. To enable **Save to Drive**, add
+`PUBLIC_GOOGLE_CLIENT_ID` to the `vars` block in `wrangler.jsonc` (or set it in the Cloudflare
+dashboard) and redeploy. For automatic deployments, connect the repository in **Workers Builds**
+with `npm run build` as the build command and `npm run deploy` as the deploy command.
+
+### Cloudflare Pages (legacy)
+
+Cloudflare now recommends **Workers Static Assets** for new projects, and
+`@sveltejs/adapter-cloudflare` v9 only emits that target. Sedara therefore uses Workers, not the
+legacy Pages output. If you are migrating an existing Pages project:
+
+1. Remove `pages_build_output_dir` from `wrangler.jsonc`.
+2. Remove any `_routes.json` file and the adapter's `routes` option.
+3. Replace `wrangler pages dev` / `wrangler pages deploy` with `wrangler dev` / `npm run deploy`.
+4. Move automatic deployments from the Pages Git integration to **Workers Builds**.
+
+Set `PUBLIC_GOOGLE_CLIENT_ID` as a Worker variable after migrating. For a new self-hosted
+deployment, use the Workers instructions above or the Node.js instructions below.
+
+### Node.js
+
+```bash
+npm ci
+npm run build:node
+ORIGIN=https://sedara.example.com PORT=3000 PUBLIC_GOOGLE_CLIENT_ID=... npm start
+```
+
+`adapter-node` writes `build/index.js`; `npm start` runs it. Set `ORIGIN` to the public origin so
+SvelteKit can validate form posts and build absolute URLs. Put the server behind a TLS-terminating
+reverse proxy and keep it alive with systemd, Docker, PM2, or your platform's process manager.
+On Windows PowerShell, set the adapter with `$env:ADAPTER='node'; npm run build` instead of the
+POSIX-style `build:node` script.
 
 ## Configuration
 
@@ -189,11 +221,12 @@ imports use the `#lib/*` subpath mapping declared in `package.json`.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `npm run check` and `npm run build` before opening a PR.
+Issues and pull requests are welcome at [M5Devs/Sedara](https://github.com/M5Devs/Sedara).
+Run `npm run check` and `npm run build` before opening a PR.
 
 ## License
 
-Sedara is licensed under the **GNU Affero General Public License v3.0 or later**. See
+Sedara is licensed under the **GNU Affero General Public License v3.0**. See
 [LICENSE](./LICENSE). If you run a modified version as a network service, the AGPL requires you
 to offer its source to users.
 

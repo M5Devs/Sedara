@@ -42,10 +42,15 @@
   <div class="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-aqua-500/10 blur-3xl"></div>
 
   <div class="relative max-w-3xl space-y-6">
-    <span class="chip">
-      <Icon name="sparkles" size={13} />
+    <a
+      class="chip transition hover:border-brand-500/50 hover:text-white"
+      href="https://github.com/M5Devs/Sedara"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <Icon name="github" size={13} />
       Open source · AGPLv3
-    </span>
+    </a>
 
     <h1 class="text-4xl leading-[1.06] font-bold tracking-tight text-white sm:text-6xl">
       Everything you need to <span class="gradient-text">grab it from X</span>.

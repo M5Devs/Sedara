@@ -105,6 +105,20 @@
         Cloudflare Workers ready. No X API keys. Media is streamed, never buffered.
       </p>
     </div>
-    <p class="mt-3 text-center text-[10px] tracking-wide text-mist-500">AGPL-3.0 · Sedara</p>
+    <div
+      class="mt-3 flex items-center justify-center gap-1.5 text-[10px] tracking-wide text-mist-500"
+    >
+      <span>AGPL-3.0</span>
+      <span aria-hidden="true">·</span>
+      <a
+        class="inline-flex items-center gap-1 transition hover:text-mist-200"
+        href="https://github.com/M5Devs/Sedara"
+        target="_blank"
+        rel="noreferrer"
+      >
+        <Icon name="github" size={12} />
+        M5Devs/Sedara
+      </a>
+    </div>
   </div>
 </aside>

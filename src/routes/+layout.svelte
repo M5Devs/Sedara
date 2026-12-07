@@ -48,7 +48,18 @@
 
     <footer class="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-mist-500 sm:px-6 lg:px-10">
       <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-700/60 pt-5">
-        <p>Sedara — open source under AGPL-3.0.</p>
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>Sedara — open source under AGPL-3.0.</span>
+          <a
+            class="inline-flex items-center gap-1 transition hover:text-mist-200"
+            href="https://github.com/M5Devs/Sedara"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="github" size={13} />
+            GitHub
+          </a>
+        </p>
         <p class="max-w-xl">
           Not affiliated with X Corp. Metadata comes from FxTwitter; media is streamed through a
           host-allowlisted proxy.
