@@ -1,3 +1,5 @@
+import { normalizeAvatarUrl } from './avatar';
+
 /** Builds the attachment URL for the streaming proxy. */
 export function downloadHref(mediaUrl: string, filename?: string): string {
   const params = new URLSearchParams({ url: mediaUrl });
@@ -12,6 +14,19 @@ export function inlineMediaSrc(mediaUrl: string | null | undefined): string {
 }
 
 const PROXYABLE_MEDIA_HOSTS = new Set(['pbs.twimg.com', 'video.twimg.com']);
+
+/**
+ * Affiliate badges use the attachment proxy because it is the most reliable path
+ * for pbs.twimg.com images inside html-to-image exports. Non-proxyable URLs keep
+ * their original source.
+ */
+export function affiliateMediaSrc(mediaUrl: string | null | undefined): string {
+  const normalized = normalizeAvatarUrl(mediaUrl);
+  if (!normalized) return '';
+  return isProxyableMediaUrl(normalized)
+    ? `/api/download?url=${encodeURIComponent(normalized)}`
+    : normalized;
+}
 
 /** True when a URL may be routed through Sedara's host-allowlisted media proxy. */
 export function isProxyableMediaUrl(mediaUrl: string | null | undefined): boolean {

@@ -27,6 +27,7 @@ No file ever stored.
 | **Link Cleaner** | Strips every query string and fragment, with copy buttons for `x.com`, `fxtwitter.com`, `fixupx.com`, and `vxtwitter.com` | Browser only |
 | **Metadata Stripper** | Redraws JPEG/PNG/WebP files through a canvas to remove EXIF, GPS, camera, and XMP metadata | Browser only |
 | **Tweet to Image** | PNG export with light / dim / dark themes, gradients, image-fit controls, nested quote tweets, and cached custom affiliate badges | Browser only |
+| **Affiliate Directory** | Browse/search curated X affiliate badges and submit entries through a pre-filled GitHub issue | Browser + JSON API |
 | **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
 | **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |
 | **Font Generator** | 50 deduplicated Unicode alphabets across classic, boxed, effects and decorative categories, with filters and load-more | Browser only |
@@ -210,8 +211,9 @@ src/
 ├─ env.ts                  # SvelteKit 3 env declarations
 ├─ hooks.server.ts         # baseline security headers
 ├─ lib/
-│  ├─ client/              # api, download, zip, counter, fonts, themes, gif, drive, thread, image, xurl, affiliate
+│  ├─ client/              # api, download, zip, counter, fonts, themes, gif, drive, thread, image, xurl, affiliate, avatar
 │  ├─ components/          # UI primitives (Icon, UrlForm, TweetPreview, …)
+│  ├─ data/                # affiliates.json community directory
 │  ├─ server/              # fxtwitter, normalize, media, proxy, urls, rate-limit, http
 │  ├─ parse.ts             # shared URL/ID parsing
 │  ├─ snowflake.ts         # ID → timestamp decoding
@@ -221,8 +223,8 @@ src/
    ├─ +layout.svelte       # sidebar shell
    ├─ +page.svelte         # landing page
    ├─ photo/ batch/ video/ gif/ profile/ thread/ clean/ strip-exif/
-   ├─ tweet-to-image/ counter/ id/ fonts/ save/
-   └─ api/{tweet,profile,thread,download,media}/+server.ts
+   ├─ tweet-to-image/ counter/ id/ fonts/ save/ affiliates/
+   └─ api/{tweet,profile,thread,download,media,affiliates}/+server.ts
 ```
 
 SvelteKit 3 keeps configuration in `vite.config.ts` — there is no `svelte.config.js`. Internal

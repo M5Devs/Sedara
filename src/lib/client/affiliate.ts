@@ -1,5 +1,6 @@
 import { isTwitterHost, parseTweetId } from '#lib/parse';
 import { loadProfile, loadTweet } from './api';
+import { normalizeAvatarUrl } from './avatar';
 
 export const AFFILIATE_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 const CACHE_KEY = 'sedara.affiliate-cache.v1';
@@ -122,7 +123,7 @@ export async function resolveAffiliateInput(input: string): Promise<ResolvedAffi
   if (!trimmed) throw new Error('Enter an @handle, user ID, tweet URL, or image URL.');
 
   if (isDirectAffiliateImage(trimmed)) {
-    return rememberAffiliate(trimmed, trimmed, 'Custom affiliate');
+    return rememberAffiliate(trimmed, normalizeAvatarUrl(trimmed), 'Custom affiliate');
   }
 
   const cached = getCachedAffiliate(trimmed);
@@ -133,12 +134,12 @@ export async function resolveAffiliateInput(input: string): Promise<ResolvedAffi
 
   try {
     const profile = await loadProfile(trimmed);
-    avatarUrl = profile.avatar.full || profile.user.avatarUrl;
+    avatarUrl = normalizeAvatarUrl(profile.avatar.full || profile.user.avatarUrl);
     label = profile.user.name || `@${profile.user.screenName}`;
   } catch (profileError) {
     if (!parseTweetId(trimmed)) throw profileError;
     const tweet = await loadTweet(trimmed);
-    avatarUrl = tweet.author.avatarUrl;
+    avatarUrl = normalizeAvatarUrl(tweet.author.avatarUrl);
     label = tweet.author.name || `@${tweet.author.screenName}`;
   }
 

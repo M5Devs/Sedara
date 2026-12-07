@@ -27,7 +27,7 @@
     formatDuration,
     formatTimestamp,
     inlineMediaSrc,
-    isProxyableMediaUrl
+    affiliateMediaSrc
   } from '#lib/client/download';
   import { tokenizeTweetText } from '#lib/client/text';
   import { GRADIENTS, TWEET_THEMES, getGradient, getTheme } from '#lib/client/themes';
@@ -74,7 +74,7 @@
   );
 
   function badgeSrc(url: string): string {
-    return isProxyableMediaUrl(url) ? inlineMediaSrc(url) : url;
+    return affiliateMediaSrc(url);
   }
 
   function applyCustomAffiliate(url: string, label: string): void {
@@ -203,6 +203,21 @@
       const { toPng } = await import('html-to-image');
       await document.fonts?.ready;
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      await Promise.all(
+        Array.from(exportEl.querySelectorAll('img')).map(
+          (image) =>
+            new Promise<void>((resolve) => {
+              if (image.complete) {
+                resolve();
+                return;
+              }
+              const done = () => resolve();
+              image.addEventListener('load', done, { once: true });
+              image.addEventListener('error', done, { once: true });
+              setTimeout(done, 5000);
+            })
+        )
+      );
 
       const dataUrl = await toPng(exportEl, {
         pixelRatio: 2,
@@ -588,7 +603,8 @@
                 {:else}
                   <p class="text-[11px] leading-relaxed text-mist-500">
                     Handles, IDs, and tweet URLs resolve through FxTwitter. Direct images load
-                    as-is; use a CORS-enabled URL for PNG export.
+                    as-is; use a CORS-enabled URL for PNG export. Browse the
+                    <a class="text-brand-300 hover:text-white" href="/affiliates">affiliate directory</a>.
                   </p>
                 {/if}
 

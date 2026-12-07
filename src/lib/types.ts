@@ -107,6 +107,22 @@ export type Profile = {
   banner: { full: string } | null;
 };
 
+export type AffiliateDirectoryEntry = {
+  id?: string;
+  handle: string;
+  organization: string;
+  badgeUrl: string;
+  profileUrl: string;
+  verified: boolean;
+  tags: string[];
+};
+
+export type AffiliateDirectory = {
+  version: number;
+  updated: string;
+  affiliates: AffiliateDirectoryEntry[];
+};
+
 export type ApiError = { error: string };
 
 export type ApiResult<T> = T | ApiError;

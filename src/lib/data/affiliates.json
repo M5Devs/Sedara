@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "updated": "2026-12-07",
+  "affiliates": [
+    {
+      "id": "44196397",
+      "handle": "elonmusk",
+      "organization": "X",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/1955359038532653056/OSHY3ewP.jpg",
+      "profileUrl": "https://x.com/elonmusk",
+      "verified": true,
+      "tags": ["x", "spacex", "tesla"]
+    },
+    {
+      "id": "783214",
+      "handle": "X",
+      "organization": "X",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/1955359038532653056/OSHY3ewP.jpg",
+      "profileUrl": "https://x.com/X",
+      "verified": true,
+      "tags": ["x", "social"]
+    },
+    {
+      "id": "34743251",
+      "handle": "SpaceX",
+      "organization": "SpaceX",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/1697749409851985920/HbrI04tM.jpg",
+      "profileUrl": "https://x.com/SpaceX",
+      "verified": true,
+      "tags": ["space", "aerospace"]
+    },
+    {
+      "id": "13298072",
+      "handle": "Tesla",
+      "organization": "Tesla",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/1337607516008501250/6Ggc4S5n.png",
+      "profileUrl": "https://x.com/Tesla",
+      "verified": true,
+      "tags": ["automotive", "energy"]
+    },
+    {
+      "id": "11348282",
+      "handle": "NASA",
+      "organization": "NASA",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/1321163587679784960/0ZxKlEKB.jpg",
+      "profileUrl": "https://x.com/NASA",
+      "verified": true,
+      "tags": ["space", "science", "government"]
+    },
+    {
+      "id": "4398626122",
+      "handle": "OpenAI",
+      "organization": "OpenAI",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/1885410181409820672/ztsaR0JW.jpg",
+      "profileUrl": "https://x.com/OpenAI",
+      "verified": true,
+      "tags": ["ai", "research"]
+    },
+    {
+      "id": "13334762",
+      "handle": "github",
+      "organization": "GitHub",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/2051404708766507008/ATxxTJXO.jpg",
+      "profileUrl": "https://x.com/github",
+      "verified": true,
+      "tags": ["developer", "open-source"]
+    },
+    {
+      "id": "32499999",
+      "handle": "Cloudflare",
+      "organization": "Cloudflare",
+      "badgeUrl": "https://pbs.twimg.com/profile_images/2110452337764413440/6WKZL9q3.jpg",
+      "profileUrl": "https://x.com/Cloudflare",
+      "verified": true,
+      "tags": ["infrastructure", "security", "developer"]
+    }
+  ]
+}

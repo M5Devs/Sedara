@@ -1,4 +1,6 @@
-import type { TweetAuthor, VerificationType } from '#lib/types';
+import type { AffiliateDirectory, TweetAuthor, VerificationType } from '#lib/types';
+import directoryData from '#lib/data/affiliates.json';
+import { normalizeAvatarUrl } from './avatar';
 
 export type VerificationChoice = 'auto' | VerificationType | 'none';
 export type AffiliateChoice = 'auto' | 'none' | 'x' | 'spacex' | 'tesla' | 'custom';
@@ -10,6 +12,16 @@ export type AffiliatePreset = {
   badgeUrl: string;
   description: string;
 };
+
+const directory = directoryData as AffiliateDirectory;
+const directoryByHandle = new Map(
+  directory.affiliates.map((entry) => [entry.handle.toLowerCase(), entry])
+);
+const directoryById = new Map(
+  directory.affiliates
+    .filter((entry): entry is typeof entry & { id: string } => Boolean(entry.id))
+    .map((entry) => [entry.id, entry])
+);
 
 export const VERIFICATION_OPTIONS: Array<{ value: VerificationChoice; label: string }> = [
   { value: 'auto', label: 'Auto' },
@@ -70,17 +82,27 @@ export function resolveAffiliate(
   customLabel = ''
 ): Pick<AffiliatePreset, 'badgeUrl' | 'description'> | null {
   if (choice === 'auto') {
+    const curated =
+      directoryByHandle.get(author.screenName.toLowerCase()) ?? directoryById.get(author.id);
+    if (curated) {
+      return {
+        badgeUrl: normalizeAvatarUrl(curated.badgeUrl),
+        description: curated.organization
+      };
+    }
+
     return author.affiliation?.badgeUrl
       ? {
-          badgeUrl: author.affiliation.badgeUrl,
+          badgeUrl: normalizeAvatarUrl(author.affiliation.badgeUrl),
           description: author.affiliation.description ?? 'Affiliation'
         }
       : null;
   }
   if (choice === 'none') return null;
   if (choice === 'custom') {
-    const badgeUrl = customUrl.trim();
+    const badgeUrl = normalizeAvatarUrl(customUrl);
     return badgeUrl ? { badgeUrl, description: customLabel || 'Affiliation' } : null;
   }
-  return AFFILIATE_PRESETS[choice];
+  const preset = AFFILIATE_PRESETS[choice];
+  return { ...preset, badgeUrl: normalizeAvatarUrl(preset.badgeUrl) };
 }

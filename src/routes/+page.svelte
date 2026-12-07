@@ -31,7 +31,7 @@
   <title>Sedara — download and remix X media</title>
   <meta
     name="description"
-    content="Open-source toolkit for X: original photos, every video quality, true GIFs, full-size avatars, thread unrolling, tweet screenshots, link cleaning, metadata stripping, character counting and Unicode fonts."
+    content="Open-source toolkit for X: original photos, every video quality, true GIFs, full-size avatars, thread unrolling, tweet screenshots, affiliate badges, link cleaning, metadata stripping, character counting and Unicode fonts."
   />
 </svelte:head>
 

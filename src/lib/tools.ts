@@ -22,6 +22,7 @@ export type IconName =
   | 'layers'
   | 'thread'
   | 'link'
+  | 'badge'
   | 'github';
 
 export type ToolGroup = 'media' | 'content' | 'privacy' | 'optional';
@@ -106,6 +107,16 @@ export const tools: Tool[] = [
     icon: 'image',
     group: 'content',
     clientOnly: true
+  },
+  {
+    slug: 'affiliates',
+    href: '/affiliates',
+    title: 'Affiliate Directory',
+    short: 'Community badge directory',
+    description:
+      'Browse curated X affiliate badges, search by handle or organization, and submit new entries through a pre-filled GitHub issue.',
+    icon: 'badge',
+    group: 'content'
   },
   {
     slug: 'fonts',

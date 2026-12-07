@@ -6,7 +6,7 @@
     type AffiliateChoice,
     type VerificationChoice
   } from '#lib/client/badges';
-  import { inlineMediaSrc, isProxyableMediaUrl } from '#lib/client/download';
+  import { affiliateMediaSrc } from '#lib/client/download';
   import VerifiedBadge from './VerifiedBadge.svelte';
 
   let {
@@ -27,13 +27,7 @@
 
   const resolvedVerification = $derived(resolveVerification(author, verification));
   const resolvedAffiliate = $derived(resolveAffiliate(author, affiliate, affiliateUrl, affiliateLabel));
-  const affiliateSrc = $derived(
-    resolvedAffiliate?.badgeUrl
-      ? isProxyableMediaUrl(resolvedAffiliate.badgeUrl)
-        ? inlineMediaSrc(resolvedAffiliate.badgeUrl)
-        : resolvedAffiliate.badgeUrl
-      : ''
-  );
+  const affiliateSrc = $derived(affiliateMediaSrc(resolvedAffiliate?.badgeUrl));
 </script>
 
 {#if resolvedVerification || affiliateSrc}
@@ -50,7 +44,7 @@
           : 'Affiliation badge'}
         title={resolvedAffiliate?.description ?? 'Affiliation'}
         class="h-4 w-4 shrink-0 rounded-[3px] object-cover"
-        loading="lazy"
+        crossorigin={affiliateSrc.startsWith('/api/download?') ? 'anonymous' : undefined}
         referrerpolicy="no-referrer"
       />
     {/if}
