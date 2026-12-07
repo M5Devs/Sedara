@@ -84,6 +84,7 @@ export type FxRawTweet = {
     videos?: FxRawMedia[];
     photos?: FxRawMedia[];
   } | null;
+  quote?: FxRawTweet | null;
 };
 
 export type FxResponse = {

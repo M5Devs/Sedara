@@ -18,11 +18,12 @@ No file ever stored.
 
 | Tool | What it does | Runs |
 | --- | --- | --- |
-| **Photo Downloader** | Every attached photo, rewritten to `?name=orig` for the untouched upload | Server proxy |
-| **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback) | Server proxy |
+| **Photo Downloader** | Every attached photo at `?name=orig`, with alt-text display/copy and optional ZIP download | Server proxy + browser |
+| **Batch Downloader** | Up to 10 tweets queued at once, individual media downloads, and one client-side ZIP | Server proxy + browser |
+| **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback), plus in-browser WAV audio extraction | Server proxy + browser |
 | **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with gifenc | Server + browser |
 | **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
-| **Tweet to Image** | PNG export with light / dim / dark themes and gradient backdrops | Browser only |
+| **Tweet to Image** | PNG export with light / dim / dark themes, gradient backdrops, and nested quote tweets | Browser only |
 | **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
 | **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |
 | **Font Generator** | 50 deduplicated Unicode alphabets across classic, boxed, effects and decorative categories, with filters and load-more | Browser only |
@@ -38,7 +39,7 @@ Browser ──► SvelteKit routes (Cloudflare Workers or Node)
               └─ /api/download, /api/media ──► pbs.twimg.com
                                               video.twimg.com      (streamed bytes)
 
-Browser ──► html-to-image / gifenc / Unicode maps / counter   (no server round-trip)
+Browser ──► html-to-image / gifenc / fflate / Web Audio / Unicode maps   (no server round-trip)
 ```
 
 - **Zero server cost:** the default adapter is `@sveltejs/adapter-cloudflare`. Every server
@@ -47,7 +48,7 @@ Browser ──► html-to-image / gifenc / Unicode maps / counter   (no server r
 - **Streaming only:** the proxy hands `upstream.body` straight to the client. Videos are never
   buffered in memory; range requests are forwarded so previews can seek.
 - **Lightweight:** no `googleapis`, no `yt-dlp`, no `ffmpeg`, no WASM. The only runtime
-  dependencies are `html-to-image` and `gifenc`.
+  dependencies are `html-to-image`, `gifenc`, and `fflate`.
 
 ## Quick start
 
@@ -202,7 +203,7 @@ src/
 ├─ env.ts                  # SvelteKit 3 env declarations
 ├─ hooks.server.ts         # baseline security headers
 ├─ lib/
-│  ├─ client/              # api, download, counter, fonts, themes, gif, drive, config
+│  ├─ client/              # api, download, zip, counter, fonts, themes, gif, drive, config
 │  ├─ components/          # UI primitives (Icon, UrlForm, TweetPreview, …)
 │  ├─ server/              # fxtwitter, normalize, media, proxy, urls, rate-limit, http
 │  ├─ parse.ts             # shared URL/ID parsing
@@ -212,7 +213,7 @@ src/
 └─ routes/
    ├─ +layout.svelte       # sidebar shell
    ├─ +page.svelte         # landing page
-   ├─ photo/ video/ gif/ profile/ tweet-to-image/ counter/ id/ fonts/ save/
+   ├─ photo/ batch/ video/ gif/ profile/ tweet-to-image/ counter/ id/ fonts/ save/
    └─ api/{tweet,profile,download,media}/+server.ts
 ```
 

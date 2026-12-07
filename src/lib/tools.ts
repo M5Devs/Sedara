@@ -55,6 +55,16 @@ export const tools: Tool[] = [
     group: 'media'
   },
   {
+    slug: 'batch',
+    href: '/batch',
+    title: 'Batch Downloader',
+    short: 'Up to 10 tweets at once',
+    description:
+      'Paste up to 10 tweet URLs, preview their media, and download files individually or as one client-side ZIP.',
+    icon: 'layers',
+    group: 'media'
+  },
+  {
     slug: 'video',
     href: '/video',
     title: 'Video Downloader',

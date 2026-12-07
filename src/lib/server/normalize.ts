@@ -130,7 +130,8 @@ export function normalizeTweet(raw: FxRawTweet): Tweet {
       bookmarks: raw.bookmarks ?? null,
       views: raw.views ?? null
     },
-    media: buildMedia(raw.media)
+    media: buildMedia(raw.media),
+    quote: raw.quote ? normalizeTweet(raw.quote) : null
   };
 }
 

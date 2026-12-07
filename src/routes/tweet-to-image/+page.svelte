@@ -33,6 +33,7 @@
   let gradientId = $state('aurora');
   let imageFit = $state<'full' | 'crop'>('full');
   let watermark = $state(true);
+  let showQuote = $state(true);
   let verificationChoice = $state<VerificationChoice>('auto');
   let affiliateChoice = $state<AffiliateChoice>('auto');
   let customAffiliateUrl = $state('');
@@ -44,6 +45,8 @@
 
   const theme = $derived(getTheme(themeId));
   const gradient = $derived(getGradient(gradientId));
+  const quote = $derived(tweet?.quote ?? null);
+  const quoteMedia = $derived(quote?.media.all[0] ?? null);
   const squareAvatar = $derived(tweet ? resolveSquareAvatar(tweet.author, verificationChoice) : false);
   const mediaItems = $derived(tweet?.media.all.slice(0, 4) ?? []);
   const textTokens = $derived(tweet ? tokenizeTweetText(tweet.text) : []);
@@ -67,6 +70,7 @@
     error = '';
     try {
       tweet = await loadTweet(input);
+      showQuote = true;
     } catch (caught) {
       tweet = null;
       error = caught instanceof Error ? caught.message : 'Something went wrong.';
@@ -80,6 +84,7 @@
     input = '';
     error = '';
     exportError = '';
+    showQuote = true;
     verificationChoice = 'auto';
     affiliateChoice = 'auto';
     customAffiliateUrl = '';
@@ -206,6 +211,13 @@
               <input type="checkbox" bind:checked={watermark} class="h-4 w-4 accent-brand-500" />
               Watermark
             </label>
+
+            {#if tweet.quote}
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-mist-300">
+                <input type="checkbox" bind:checked={showQuote} class="h-4 w-4 accent-brand-500" />
+                Quote tweet
+              </label>
+            {/if}
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -276,6 +288,50 @@
                 class="mt-4 text-[19px] leading-[1.45] break-words whitespace-pre-wrap"
                 style="color:{theme.text};"
               >{#each textTokens as token, index (index)}{#if token.type === 'text'}{token.value}{:else}<span style="color:#1d9bf0;">{token.value}</span>{/if}{/each}</p>
+
+              {#if quote && showQuote}
+                <div
+                  class="mt-4 overflow-hidden rounded-2xl"
+                  style="border:1px solid {theme.border}; background:{theme.surfaceMuted};"
+                >
+                  <div class="p-4">
+                    <div class="flex items-center gap-2">
+                      {#if quote.author.avatarUrl}
+                        <img
+                          src={inlineMediaSrc(quote.author.avatarUrl)}
+                          alt=""
+                          class="h-6 w-6 object-cover"
+                          class:rounded-md={quote.author.squareAvatar}
+                          class:rounded-full={!quote.author.squareAvatar}
+                        />
+                      {/if}
+                      <span class="truncate text-[13px] font-bold" style="color:{theme.text};">
+                        {quote.author.name}
+                      </span>
+                      <AuthorBadges author={quote.author} size={13} />
+                      <span class="truncate text-[12px]" style="color:{theme.textMuted};">
+                        @{quote.author.screenName}
+                      </span>
+                    </div>
+
+                    <p
+                      class="mt-2 line-clamp-4 text-[14px] leading-snug break-words whitespace-pre-wrap"
+                      style="color:{theme.text};"
+                    >
+                      {quote.text}
+                    </p>
+
+                    {#if quoteMedia && mediaSource(quoteMedia)}
+                      <img
+                        src={inlineMediaSrc(mediaSource(quoteMedia))}
+                        alt={mediaAlt(quoteMedia)}
+                        class="mt-3 max-h-48 w-full rounded-xl object-cover"
+                        style="border:1px solid {theme.border};"
+                      />
+                    {/if}
+                  </div>
+                </div>
+              {/if}
 
               {#if mediaItems.length > 0}
                 <div

@@ -16,6 +16,7 @@
     "deploy": "wrangler deploy --config .svelte-kit/cloudflare/worker/wrangler.json"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "gifenc": "^1.0.3",
     "html-to-image": "^1.11.13"
   },

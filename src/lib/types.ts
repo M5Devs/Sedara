@@ -90,6 +90,7 @@ export type Tweet = {
   author: TweetAuthor;
   stats: TweetStats;
   media: TweetMedia;
+  quote: Tweet | null;
 };
 
 export type Profile = {

@@ -2,28 +2,40 @@
   import Alert from '#lib/components/Alert.svelte';
   import DownloadButton from '#lib/components/DownloadButton.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import Spinner from '#lib/components/Spinner.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import TweetPreview from '#lib/components/TweetPreview.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
   import { loadTweet } from '#lib/client/api';
   import {
     buildFilename,
+    copyText,
     downloadHref,
     extensionFromUrl,
     inlineMediaSrc
   } from '#lib/client/download';
+  import { downloadMediaZip, type ZipProgress } from '#lib/client/zip';
   import type { MediaPhoto, Tweet } from '#lib/types';
 
   let input = $state('');
   let loading = $state(false);
   let error = $state('');
   let tweet = $state<Tweet | null>(null);
+  let copiedAlt = $state<number | null>(null);
+  let copyError = $state('');
+  let zipBusy = $state(false);
+  let zipError = $state('');
+  let zipProgress = $state<ZipProgress>({ completed: 0, total: 0 });
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   const photos = $derived(tweet?.media.photos ?? []);
 
   async function run() {
     loading = true;
     error = '';
+    copyError = '';
+    zipError = '';
+    copiedAlt = null;
     try {
       tweet = await loadTweet(input);
     } catch (caught) {
@@ -50,6 +62,48 @@
         anchor.remove();
       }, index * 400);
     });
+  }
+
+  async function copyAlt(photo: MediaPhoto, index: number) {
+    if (!photo.altText) return;
+
+    copyError = '';
+    try {
+      await copyText(photo.altText);
+      copiedAlt = index;
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        copiedAlt = null;
+      }, 1800);
+    } catch {
+      copyError = 'Could not copy the alt text.';
+    }
+  }
+
+  async function downloadZip() {
+    if (!tweet || photos.length < 2 || zipBusy) return;
+
+    zipBusy = true;
+    zipError = '';
+    zipProgress = { completed: 0, total: photos.length };
+
+    try {
+      const entries = photos.map((photo, index) => ({
+        url: photo.originalUrl,
+        filename: filenameFor(photo, index)
+      }));
+      await downloadMediaZip(
+        entries,
+        buildFilename(['sedara', tweet.id, 'photos'], 'zip'),
+        (progress) => {
+          zipProgress = progress;
+        }
+      );
+    } catch (caught) {
+      zipError = caught instanceof Error ? caught.message : 'Could not pack the photos.';
+    } finally {
+      zipBusy = false;
+    }
   }
 </script>
 
@@ -98,12 +152,27 @@
           <p class="text-xs text-mist-500">All URLs are forced to <span class="kbd">name=orig</span>.</p>
         </div>
         {#if photos.length > 1}
-          <button type="button" class="btn btn-secondary btn-sm" onclick={downloadAll}>
-            <Icon name="layers" size={14} />
-            Download all
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm" onclick={downloadZip} disabled={zipBusy}>
+              {#if zipBusy}<Spinner size={14} />{/if}
+              {zipBusy
+                ? `Packing ${zipProgress.completed}/${zipProgress.total}…`
+                : 'Download All (.zip)'}
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick={downloadAll}>
+              <Icon name="layers" size={14} />
+              Download individually
+            </button>
+          </div>
         {/if}
       </div>
+
+      {#if zipError}
+        <Alert message={zipError} />
+      {/if}
+      {#if copyError}
+        <Alert message={copyError} />
+      {/if}
 
       <div class="grid gap-4 sm:grid-cols-2">
         {#each photos as photo, index (photo.originalUrl)}
@@ -122,7 +191,17 @@
 
             <figcaption class="space-y-3 p-4">
               {#if photo.altText}
-                <p class="text-xs leading-relaxed text-mist-400">{photo.altText}</p>
+                <div class="space-y-2">
+                  <p class="text-xs leading-relaxed text-mist-400">{photo.altText}</p>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    onclick={() => copyAlt(photo, index)}
+                  >
+                    <Icon name={copiedAlt === index ? 'check' : 'copy'} size={13} />
+                    {copiedAlt === index ? 'Copied!' : 'Copy Alt Text'}
+                  </button>
+                </div>
               {:else}
                 <p class="text-xs text-mist-500">Photo {index + 1}</p>
               {/if}

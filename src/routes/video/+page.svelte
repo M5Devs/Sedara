@@ -2,12 +2,15 @@
   import Alert from '#lib/components/Alert.svelte';
   import DownloadButton from '#lib/components/DownloadButton.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import Spinner from '#lib/components/Spinner.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import TweetPreview from '#lib/components/TweetPreview.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
   import { loadTweet } from '#lib/client/api';
   import {
     buildFilename,
+    downloadBlob,
+    downloadHref,
     formatBitrate,
     formatBytes,
     formatDuration,
@@ -19,6 +22,8 @@
   let loading = $state(false);
   let error = $state('');
   let tweet = $state<Tweet | null>(null);
+  let audioBusy = $state<string | null>(null);
+  let audioError = $state('');
 
   const videos = $derived(tweet?.media.videos ?? []);
 
@@ -54,6 +59,89 @@
 
     return parts.join(' · ');
   }
+
+  function writeAscii(view: DataView, offset: number, value: string): void {
+    for (let index = 0; index < value.length; index += 1) {
+      view.setUint8(offset + index, value.charCodeAt(index));
+    }
+  }
+
+  function encodeWav(buffer: AudioBuffer): Blob {
+    const channels = Math.min(buffer.numberOfChannels, 2);
+    const frameCount = buffer.length;
+    const dataSize = frameCount * channels * 2;
+    const wav = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(wav);
+    const sampleRate = buffer.sampleRate;
+
+    writeAscii(view, 0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeAscii(view, 8, 'WAVE');
+    writeAscii(view, 12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * channels * 2, true);
+    view.setUint16(32, channels * 2, true);
+    view.setUint16(34, 16, true);
+    writeAscii(view, 36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    const channelData = Array.from({ length: channels }, (_, channel) =>
+      buffer.getChannelData(channel)
+    );
+    let offset = 44;
+    for (let frame = 0; frame < frameCount; frame += 1) {
+      for (let channel = 0; channel < channels; channel += 1) {
+        const sample = Math.max(-1, Math.min(1, channelData[channel]![frame]!));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+        offset += 2;
+      }
+    }
+
+    return new Blob([wav], { type: 'audio/wav' });
+  }
+
+  async function extractAudio(video: MediaVideo, variant: MediaVariant, index: number) {
+    if (audioBusy) return;
+
+    audioBusy = video.id;
+    audioError = '';
+
+    try {
+      const response = await fetch(downloadHref(variant.url));
+      if (!response.ok) {
+        throw new Error(`Could not fetch the video (HTTP ${response.status}).`);
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      const AudioContextClass =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
+      if (!AudioContextClass) {
+        throw new Error('This browser does not support in-browser audio decoding.');
+      }
+
+      const context = new AudioContextClass();
+      let decoded: AudioBuffer;
+      try {
+        decoded = await context.decodeAudioData(arrayBuffer);
+      } finally {
+        await context.close();
+      }
+
+      downloadBlob(
+        encodeWav(decoded),
+        buildFilename(['sedara', tweet?.id, `audio-${index + 1}`], 'wav')
+      );
+    } catch (caught) {
+      audioError = caught instanceof Error ? caught.message : 'Could not extract audio from this video.';
+    } finally {
+      audioBusy = null;
+    }
+  }
 </script>
 
 <svelte:head>
@@ -63,7 +151,7 @@
 
 <ToolHeader
   title="Video Downloader"
-  description="Every MP4 variant FxTwitter exposes, sorted by bitrate with the resolution parsed from the CDN path and the file size fetched via HEAD (estimated when the CDN omits it). Pick the quality you need — each download streams straight from video.twimg.com through the proxy."
+  description="Every MP4 variant FxTwitter exposes, sorted by bitrate with the resolution parsed from the CDN path and the file size fetched via HEAD (estimated when the CDN omits it). Pick the quality you need — each download streams straight from video.twimg.com through the proxy. You can also extract the audio track to WAV entirely in your browser."
   icon="video"
   eyebrow="Media"
 />
@@ -86,6 +174,10 @@
 
   {#if tweet}
     <TweetPreview {tweet} />
+
+    {#if audioError}
+      <Alert message={audioError} />
+    {/if}
 
     {#if videos.length === 0}
       <Alert
@@ -116,14 +208,25 @@
               </div>
 
               {#if video.best}
-                <DownloadButton
-                  url={video.best.url}
-                  filename={filenameFor(video, video.best, index)}
-                  label="Best quality"
-                  variant="primary"
-                  small={false}
-                  meta={variantMeta(video.best)}
-                />
+                <div class="space-y-2">
+                  <DownloadButton
+                    url={video.best.url}
+                    filename={filenameFor(video, video.best, index)}
+                    label="Best quality"
+                    variant="primary"
+                    small={false}
+                    meta={variantMeta(video.best)}
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm w-full"
+                    onclick={() => extractAudio(video, video.best!, index)}
+                    disabled={audioBusy !== null}
+                  >
+                    {#if audioBusy === video.id}<Spinner size={14} />{/if}
+                    {audioBusy === video.id ? 'Extracting…' : 'Extract Audio (.wav)'}
+                  </button>
+                </div>
               {/if}
             </div>
 
