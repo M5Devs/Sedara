@@ -1,11 +1,13 @@
 <script lang="ts">
   import Alert from '#lib/components/Alert.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
   import Spinner from '#lib/components/Spinner.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
   import { loadTweet } from '#lib/client/api';
   import { buildFilename, formatCount, formatTimestamp, inlineMediaSrc } from '#lib/client/download';
+  import { tokenizeTweetText } from '#lib/client/text';
   import { GRADIENTS, TWEET_THEMES, getGradient, getTheme } from '#lib/client/themes';
   import type { Tweet } from '#lib/types';
 
@@ -16,6 +18,7 @@
 
   let themeId = $state<'light' | 'dim' | 'dark'>('dim');
   let gradientId = $state('aurora');
+  let imageFit = $state<'full' | 'crop'>('full');
   let watermark = $state(true);
 
   let exporting = $state(false);
@@ -26,6 +29,7 @@
   const theme = $derived(getTheme(themeId));
   const gradient = $derived(getGradient(gradientId));
   const photos = $derived(tweet?.media.photos.slice(0, 4) ?? []);
+  const textTokens = $derived(tweet ? tokenizeTweetText(tweet.text) : []);
   const extraPhotos = $derived(Math.max(0, (tweet?.media.photos.length ?? 0) - 4));
   const canvasStyle = $derived(
     gradient.id === 'none'
@@ -157,6 +161,17 @@
           </div>
         </div>
 
+        <div class="space-y-2">
+          <Segmented
+            label="Image fit"
+            bind:value={imageFit}
+            options={[
+              { value: 'full', label: 'Full' },
+              { value: 'crop', label: 'Cropped' }
+            ]}
+          />
+        </div>
+
         <label class="flex cursor-pointer items-center gap-2 text-xs text-mist-300">
           <input type="checkbox" bind:checked={watermark} class="h-4 w-4 accent-brand-500" />
           Watermark
@@ -224,9 +239,7 @@
             <p
               class="mt-4 text-[19px] leading-[1.45] break-words whitespace-pre-wrap"
               style="color:{theme.text};"
-            >
-              {tweet.text}
-            </p>
+            >{#each textTokens as token, index (index)}{#if token.type === 'text'}{token.value}{:else}<span style="color:#1d9bf0;">{token.value}</span>{/if}{/each}</p>
 
             {#if photos.length > 0}
               <div
@@ -245,11 +258,17 @@
                     <img
                       src={inlineMediaSrc(photo.originalUrl)}
                       alt={photo.altText ?? ''}
-                      class={photos.length === 1
-                        ? 'aspect-[16/10] w-full object-cover'
-                        : photos.length === 3 && index === 0
-                          ? 'aspect-[2/1] w-full object-cover'
-                          : 'aspect-square w-full object-cover'}
+                      class={imageFit === 'full'
+                        ? photos.length === 1
+                          ? 'block h-auto w-full'
+                          : photos.length === 3 && index === 0
+                            ? 'aspect-[2/1] w-full object-contain'
+                            : 'aspect-square w-full object-contain'
+                        : photos.length === 1
+                          ? 'aspect-[16/10] w-full object-cover'
+                          : photos.length === 3 && index === 0
+                            ? 'aspect-[2/1] w-full object-cover'
+                            : 'aspect-square w-full object-cover'}
                     />
                     {#if index === 3 && extraPhotos > 0}
                       <div
