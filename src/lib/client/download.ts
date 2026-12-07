@@ -109,10 +109,15 @@ export function downloadBlob(blob: Blob, filename: string): void {
 export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(text);
+      await Promise.race([
+        navigator.clipboard.writeText(text),
+        new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error('Clipboard write timed out')), 1500);
+        })
+      ]);
       return;
     } catch {
-      // Clipboard permissions can be denied; fall back to execCommand below.
+      // Permissions can be denied or the write can stall; fall back to execCommand.
     }
   }
 
