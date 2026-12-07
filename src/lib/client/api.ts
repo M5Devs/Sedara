@@ -1,4 +1,4 @@
-import type { Profile, Tweet } from '#lib/types';
+import type { Profile, Thread, Tweet } from '#lib/types';
 
 async function getJson<T>(path: string): Promise<T> {
   let response: Response;
@@ -40,6 +40,13 @@ export async function loadTweet(
 
   const data = await getJson<{ tweet: Tweet }>(`/api/tweet?${params.toString()}`);
   return data.tweet;
+}
+
+export async function loadThread(input: string): Promise<Thread> {
+  const data = await getJson<{ thread: Thread }>(
+    `/api/thread?${new URLSearchParams({ url: input }).toString()}`
+  );
+  return data.thread;
 }
 
 export async function loadProfile(input: string): Promise<Profile> {

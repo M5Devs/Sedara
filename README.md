@@ -23,6 +23,9 @@ No file ever stored.
 | **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback), plus in-browser WAV audio extraction | Server proxy + browser |
 | **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with gifenc | Server + browser |
 | **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
+| **Thread Unroller** | Walks `replying_to_status` backwards from the last tweet (20 max), then exports Markdown, text, or print-to-PDF | Server + browser |
+| **Link Cleaner** | Strips every query string and fragment, with copy buttons for `x.com`, `fxtwitter.com`, `fixupx.com`, and `vxtwitter.com` | Browser only |
+| **Metadata Stripper** | Redraws JPEG/PNG/WebP files through a canvas to remove EXIF, GPS, camera, and XMP metadata | Browser only |
 | **Tweet to Image** | PNG export with light / dim / dark themes, gradient backdrops, and nested quote tweets | Browser only |
 | **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
 | **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |
@@ -34,7 +37,7 @@ No file ever stored.
 ```
 Browser ──► SvelteKit routes (Cloudflare Workers or Node)
               │
-              ├─ /api/tweet, /api/profile ──► api.fxtwitter.com   (metadata only)
+              ├─ /api/tweet, /api/profile, /api/thread ──► api.fxtwitter.com   (metadata only)
               │
               └─ /api/download, /api/media ──► pbs.twimg.com
                                               video.twimg.com      (streamed bytes)
@@ -147,6 +150,7 @@ of one upload.
 | --- | --- | --- |
 | `GET /api/tweet` | `url` or `id`, optional `sizes=1` | Normalized tweet: author, text, stats, photos, video variants, GIFs |
 | `GET /api/profile` | `handle`, `url`, `id:123`, or a tweet URL | Normalized profile: avatar, banner, counts, metadata |
+| `GET /api/thread` | `url` or `id` of the last tweet | Normalized tweets in chronological order, plus `truncated` and `incomplete` flags |
 | `GET /api/download` | `url` | Streams media with `Content-Disposition: attachment` |
 | `GET /api/media` | `url` | Same stream with `Content-Disposition: inline` (previews, canvas, GIF conversion) |
 
@@ -158,6 +162,7 @@ requests to `video.twimg.com` with a 2.5-second timeout; if a request fails or o
 ```bash
 curl "http://localhost:5173/api/tweet?url=https://x.com/jack/status/20&sizes=1"
 curl "http://localhost:5173/api/profile?handle=id:783214"
+curl "http://localhost:5173/api/thread?url=https://x.com/statusisdown/status/2128389744270729709"
 curl -OJ "http://localhost:5173/api/download?url=https://pbs.twimg.com/media/....jpg?name=orig"
 ```
 
@@ -195,6 +200,8 @@ X stores GIFs as silent MP4 loops. Sedara offers two buttons:
 - Media can disappear from X's CDN at any time; the proxy then returns a 404.
 - The in-memory rate limiter is per instance, not global.
 - `.gif` conversion runs in the browser and is limited by device memory for very long clips.
+- Thread unrolling is capped at 20 tweets and follows `replying_to_status`; a deleted parent can make the reader start mid-thread.
+- PDF export uses the browser print dialog, so page size and headers depend on the browser.
 
 ## Project structure
 
@@ -203,7 +210,7 @@ src/
 ├─ env.ts                  # SvelteKit 3 env declarations
 ├─ hooks.server.ts         # baseline security headers
 ├─ lib/
-│  ├─ client/              # api, download, zip, counter, fonts, themes, gif, drive, config
+│  ├─ client/              # api, download, zip, counter, fonts, themes, gif, drive, thread, image, xurl
 │  ├─ components/          # UI primitives (Icon, UrlForm, TweetPreview, …)
 │  ├─ server/              # fxtwitter, normalize, media, proxy, urls, rate-limit, http
 │  ├─ parse.ts             # shared URL/ID parsing
@@ -213,8 +220,9 @@ src/
 └─ routes/
    ├─ +layout.svelte       # sidebar shell
    ├─ +page.svelte         # landing page
-   ├─ photo/ batch/ video/ gif/ profile/ tweet-to-image/ counter/ id/ fonts/ save/
-   └─ api/{tweet,profile,download,media}/+server.ts
+   ├─ photo/ batch/ video/ gif/ profile/ thread/ clean/ strip-exif/
+   ├─ tweet-to-image/ counter/ id/ fonts/ save/
+   └─ api/{tweet,profile,thread,download,media}/+server.ts
 ```
 
 SvelteKit 3 keeps configuration in `vite.config.ts` — there is no `svelte.config.js`. Internal

@@ -8,7 +8,7 @@
     onclose = () => {}
   }: { open?: boolean; onclose?: () => void } = $props();
 
-  const groups: ToolGroup[] = ['media', 'create', 'utilities', 'optional'];
+  const groups: ToolGroup[] = ['media', 'content', 'privacy', 'optional'];
 
   const grouped = $derived(
     groups.map((group) => ({ group, items: tools.filter((tool) => tool.group === group) }))

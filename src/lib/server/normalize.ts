@@ -121,6 +121,8 @@ export function normalizeTweet(raw: FxRawTweet): Tweet {
     lang: raw.lang ?? null,
     source: raw.source ?? null,
     possiblySensitive: Boolean(raw.possibly_sensitive),
+    replyToId: raw.replying_to_status ?? null,
+    replyToHandle: raw.replying_to ?? null,
     author: normalizeAuthor(raw.author),
     stats: {
       replies: raw.replies ?? null,

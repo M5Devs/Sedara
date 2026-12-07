@@ -31,7 +31,7 @@
   <title>Sedara — download and remix X media</title>
   <meta
     name="description"
-    content="Open-source toolkit for X: original photos, every video quality, true GIFs, full-size avatars, tweet screenshots, character counting and Unicode fonts."
+    content="Open-source toolkit for X: original photos, every video quality, true GIFs, full-size avatars, thread unrolling, tweet screenshots, link cleaning, metadata stripping, character counting and Unicode fonts."
   />
 </svelte:head>
 
@@ -57,8 +57,8 @@
     </h1>
 
     <p class="max-w-2xl text-base leading-relaxed text-mist-300 sm:text-lg">
-      Original photos, every video quality, true GIFs, full-size avatars, tweet screenshots and text
-      tools. No X API keys, no server bill, and no file ever stored.
+      Original photos, every video quality, true GIFs, full-size avatars, thread exports, tweet
+      screenshots and privacy tools. No X API keys, no server bill, and no file ever stored.
     </p>
 
     <div class="flex flex-wrap gap-3">

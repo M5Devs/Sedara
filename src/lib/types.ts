@@ -87,10 +87,18 @@ export type Tweet = {
   lang: string | null;
   source: string | null;
   possiblySensitive: boolean;
+  replyToId: string | null;
+  replyToHandle: string | null;
   author: TweetAuthor;
   stats: TweetStats;
   media: TweetMedia;
   quote: Tweet | null;
+};
+
+export type Thread = {
+  tweets: Tweet[];
+  truncated: boolean;
+  incomplete: boolean;
 };
 
 export type Profile = {

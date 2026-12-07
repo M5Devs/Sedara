@@ -1,4 +1,4 @@
-import type { Profile, Tweet } from '#lib/types';
+import type { Profile, Thread, Tweet } from '#lib/types';
 import type { FxResponse } from './fx-types';
 import { normalizeProfile, normalizeTweet } from './normalize';
 
@@ -77,6 +77,45 @@ export async function fetchTweet(id: string): Promise<Tweet> {
   }
 
   return normalizeTweet(payload.tweet);
+}
+
+export const MAX_THREAD_TWEETS = 20;
+
+/**
+ * Walks the self-reply chain backwards from the last tweet in a thread.
+ * Parent lookups that fail after at least one tweet are reported as
+ * `incomplete` rather than discarding the whole thread.
+ */
+export async function fetchThread(id: string, max = MAX_THREAD_TWEETS): Promise<Thread> {
+  const tweets: Tweet[] = [];
+  const seen = new Set<string>();
+  let current: string | null = id;
+  let truncated = false;
+  let incomplete = false;
+
+  while (current) {
+    if (tweets.length >= max) {
+      truncated = true;
+      break;
+    }
+    if (seen.has(current)) break;
+    seen.add(current);
+
+    let tweet: Tweet;
+    try {
+      tweet = await fetchTweet(current);
+    } catch (error) {
+      if (tweets.length === 0) throw error;
+      incomplete = true;
+      break;
+    }
+
+    tweets.push(tweet);
+    current = tweet.replyToId;
+  }
+
+  tweets.reverse();
+  return { tweets, truncated, incomplete };
 }
 
 export async function fetchProfile(ref: ProfileRef): Promise<Profile> {

@@ -193,3 +193,56 @@
     scrollbar-width: none;
   }
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  aside,
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-thread {
+    border: 0 !important;
+    background: #fff !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .print-thread * {
+    color: #111 !important;
+    border-color: #d4d4d8 !important;
+    background-color: transparent !important;
+  }
+
+  .print-thread a {
+    color: #111 !important;
+    text-decoration: underline;
+  }
+
+  .print-thread img,
+  .print-thread video {
+    max-width: 100% !important;
+    break-inside: avoid;
+  }
+
+  .print-thread .print-avoid-break {
+    break-inside: avoid;
+  }
+}

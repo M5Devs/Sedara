@@ -72,6 +72,8 @@ export type FxRawTweet = {
   lang?: string;
   source?: string;
   possibly_sensitive?: boolean;
+  replying_to?: string | null;
+  replying_to_status?: string | null;
   author?: FxRawAuthor;
   replies?: number;
   retweets?: number;

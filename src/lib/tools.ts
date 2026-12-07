@@ -20,9 +20,11 @@ export type IconName =
   | 'external'
   | 'play'
   | 'layers'
+  | 'thread'
+  | 'link'
   | 'github';
 
-export type ToolGroup = 'media' | 'create' | 'utilities' | 'optional';
+export type ToolGroup = 'media' | 'content' | 'privacy' | 'optional';
 
 export type Tool = {
   slug: string;
@@ -38,8 +40,8 @@ export type Tool = {
 
 export const GROUP_LABELS: Record<ToolGroup, string> = {
   media: 'Media',
-  create: 'Create',
-  utilities: 'Utilities',
+  content: 'Content & Threads',
+  privacy: 'Privacy & Utils',
   optional: 'Optional'
 };
 
@@ -102,7 +104,7 @@ export const tools: Tool[] = [
     description:
       'Render a tweet as a crisp PNG with light, dark or dim themes and gradient backdrops. Runs entirely in your browser.',
     icon: 'image',
-    group: 'create',
+    group: 'content',
     clientOnly: true
   },
   {
@@ -113,7 +115,7 @@ export const tools: Tool[] = [
     description:
       'Map plain text to 50 deduplicated Unicode alphabets — bold, script, fraktur, boxed, effects and decorative wrappers — with category filters and one-click copy.',
     icon: 'text',
-    group: 'create',
+    group: 'content',
     clientOnly: true
   },
   {
@@ -124,7 +126,7 @@ export const tools: Tool[] = [
     description:
       'Count the way X counts: every URL is 23 characters, CJK and emoji weigh double, with 280 and 25,000 limits.',
     icon: 'sparkles',
-    group: 'utilities',
+    group: 'content',
     clientOnly: true
   },
   {
@@ -135,7 +137,39 @@ export const tools: Tool[] = [
     description:
       'Extract numeric tweet and user IDs, account metadata and the creation time encoded in any snowflake ID.',
     icon: 'id',
-    group: 'utilities'
+    group: 'privacy'
+  },
+  {
+    slug: 'thread',
+    href: '/thread',
+    title: 'Thread Unroller',
+    short: 'Reader view + exports',
+    description:
+      'Paste the last tweet in a thread, walk backwards through the reply chain, and export a clean reader as Markdown, text, or PDF.',
+    icon: 'thread',
+    group: 'content'
+  },
+  {
+    slug: 'clean',
+    href: '/clean',
+    title: 'Link Cleaner',
+    short: 'Strip tracking, fix embeds',
+    description:
+      'Remove ?t=, ?s=, and every other tracking query, then copy clean x.com, fxtwitter.com, fixupx.com, or vxtwitter.com links.',
+    icon: 'link',
+    group: 'content',
+    clientOnly: true
+  },
+  {
+    slug: 'strip-exif',
+    href: '/strip-exif',
+    title: 'Metadata Stripper',
+    short: 'Remove EXIF and GPS',
+    description:
+      'Redraw JPEG, PNG, or WebP files through a canvas to strip EXIF, GPS, camera, and XMP metadata before you share them.',
+    icon: 'shield',
+    group: 'privacy',
+    clientOnly: true
   },
   {
     slug: 'save',
