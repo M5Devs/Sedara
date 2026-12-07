@@ -14,17 +14,19 @@
     size = 14,
     verification = 'auto',
     affiliate = 'auto',
-    affiliateUrl = ''
+    affiliateUrl = '',
+    affiliateLabel = ''
   }: {
     author: TweetAuthor;
     size?: number;
     verification?: VerificationChoice;
     affiliate?: AffiliateChoice;
     affiliateUrl?: string;
+    affiliateLabel?: string;
   } = $props();
 
   const resolvedVerification = $derived(resolveVerification(author, verification));
-  const resolvedAffiliate = $derived(resolveAffiliate(author, affiliate, affiliateUrl));
+  const resolvedAffiliate = $derived(resolveAffiliate(author, affiliate, affiliateUrl, affiliateLabel));
   const affiliateSrc = $derived(
     resolvedAffiliate?.badgeUrl
       ? isProxyableMediaUrl(resolvedAffiliate.badgeUrl)

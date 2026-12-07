@@ -25,7 +25,7 @@ export const AFFILIATE_OPTIONS: Array<{ value: AffiliateChoice; label: string }>
   { value: 'x', label: 'X' },
   { value: 'spacex', label: 'SpaceX' },
   { value: 'tesla', label: 'Tesla' },
-  { value: 'custom', label: 'Custom URL' }
+  { value: 'custom', label: 'Custom' }
 ];
 
 export const AFFILIATE_PRESETS: Record<AffiliatePresetId, AffiliatePreset> = {
@@ -66,7 +66,8 @@ export function resolveSquareAvatar(author: TweetAuthor, choice: VerificationCho
 export function resolveAffiliate(
   author: TweetAuthor,
   choice: AffiliateChoice,
-  customUrl = ''
+  customUrl = '',
+  customLabel = ''
 ): Pick<AffiliatePreset, 'badgeUrl' | 'description'> | null {
   if (choice === 'auto') {
     return author.affiliation?.badgeUrl
@@ -79,7 +80,7 @@ export function resolveAffiliate(
   if (choice === 'none') return null;
   if (choice === 'custom') {
     const badgeUrl = customUrl.trim();
-    return badgeUrl ? { badgeUrl, description: 'Affiliation' } : null;
+    return badgeUrl ? { badgeUrl, description: customLabel || 'Affiliation' } : null;
   }
   return AFFILIATE_PRESETS[choice];
 }

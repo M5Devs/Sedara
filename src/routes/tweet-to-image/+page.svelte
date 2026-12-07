@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Alert from '#lib/components/Alert.svelte';
   import Segmented from '#lib/components/Segmented.svelte';
   import Spinner from '#lib/components/Spinner.svelte';
@@ -6,6 +7,13 @@
   import UrlForm from '#lib/components/UrlForm.svelte';
   import AuthorBadges from '#lib/components/AuthorBadges.svelte';
   import { loadTweet } from '#lib/client/api';
+  import {
+    getCachedAffiliate,
+    isDirectAffiliateImage,
+    listCachedAffiliates,
+    resolveAffiliateInput,
+    type AffiliateCacheEntry
+  } from '#lib/client/affiliate';
   import {
     AFFILIATE_OPTIONS,
     VERIFICATION_OPTIONS,
@@ -18,7 +26,8 @@
     formatCount,
     formatDuration,
     formatTimestamp,
-    inlineMediaSrc
+    inlineMediaSrc,
+    isProxyableMediaUrl
   } from '#lib/client/download';
   import { tokenizeTweetText } from '#lib/client/text';
   import { GRADIENTS, TWEET_THEMES, getGradient, getTheme } from '#lib/client/themes';
@@ -36,7 +45,14 @@
   let showQuote = $state(true);
   let verificationChoice = $state<VerificationChoice>('auto');
   let affiliateChoice = $state<AffiliateChoice>('auto');
+  let customAffiliateInput = $state('');
   let customAffiliateUrl = $state('');
+  let customAffiliateLabel = $state('');
+  let customAffiliateLoading = $state(false);
+  let customAffiliateError = $state('');
+  let customAffiliateRecent = $state<AffiliateCacheEntry[]>([]);
+  let customResolveToken = 0;
+  let customResolveTimer: ReturnType<typeof setTimeout> | undefined;
 
   let exporting = $state(false);
   let exportError = $state('');
@@ -56,6 +72,89 @@
       ? `background-color:${theme.surface};`
       : `background-image:${gradient.css};`
   );
+
+  function badgeSrc(url: string): string {
+    return isProxyableMediaUrl(url) ? inlineMediaSrc(url) : url;
+  }
+
+  function applyCustomAffiliate(url: string, label: string): void {
+    customAffiliateUrl = url;
+    customAffiliateLabel = label;
+    customAffiliateError = '';
+    customAffiliateRecent = listCachedAffiliates();
+  }
+
+  async function resolveCustomAffiliate(): Promise<void> {
+    const inputValue = customAffiliateInput.trim();
+    if (!inputValue) {
+      customAffiliateUrl = '';
+      customAffiliateLabel = '';
+      customAffiliateLoading = false;
+      customAffiliateError = '';
+      return;
+    }
+
+    const token = ++customResolveToken;
+    customAffiliateLoading = true;
+    customAffiliateError = '';
+    try {
+      const resolved = await resolveAffiliateInput(inputValue);
+      if (token !== customResolveToken) return;
+      applyCustomAffiliate(resolved.avatarUrl, resolved.label);
+    } catch (caught) {
+      if (token !== customResolveToken) return;
+      customAffiliateUrl = '';
+      customAffiliateLabel = '';
+      customAffiliateError =
+        caught instanceof Error ? caught.message : 'Could not resolve that affiliate badge.';
+    } finally {
+      if (token === customResolveToken) customAffiliateLoading = false;
+    }
+  }
+
+  $effect(() => {
+    const inputValue = customAffiliateInput.trim();
+    if (customResolveTimer) clearTimeout(customResolveTimer);
+
+    if (affiliateChoice !== 'custom') {
+      customResolveToken++;
+      customAffiliateLoading = false;
+      return;
+    }
+
+    if (!inputValue) {
+      customAffiliateUrl = '';
+      customAffiliateLabel = '';
+      customAffiliateError = '';
+      customAffiliateLoading = false;
+      return;
+    }
+
+    if (isDirectAffiliateImage(inputValue)) {
+      void resolveCustomAffiliate();
+      return;
+    }
+
+    const cached = getCachedAffiliate(inputValue);
+    if (cached) {
+      applyCustomAffiliate(cached.avatarUrl, cached.label);
+      customAffiliateLoading = false;
+      return;
+    }
+
+    customAffiliateLoading = true;
+    customResolveTimer = setTimeout(() => {
+      void resolveCustomAffiliate();
+    }, 500);
+
+    return () => {
+      if (customResolveTimer) clearTimeout(customResolveTimer);
+    };
+  });
+
+  onMount(() => {
+    customAffiliateRecent = listCachedAffiliates();
+  });
 
   function mediaSource(item: MediaPhoto | MediaVideo): string {
     return item.kind === 'photo' ? item.originalUrl : (item.thumbnailUrl ?? '');
@@ -87,7 +186,11 @@
     showQuote = true;
     verificationChoice = 'auto';
     affiliateChoice = 'auto';
+    customAffiliateInput = '';
     customAffiliateUrl = '';
+    customAffiliateLabel = '';
+    customAffiliateError = '';
+    customAffiliateLoading = false;
   }
 
   async function exportPng() {
@@ -265,6 +368,7 @@
                       verification={verificationChoice}
                       affiliate={affiliateChoice}
                       affiliateUrl={customAffiliateUrl}
+                      affiliateLabel={customAffiliateLabel}
                     />
                   </div>
                   <div class="text-[13px]" style="color:{theme.textMuted};">
@@ -453,14 +557,67 @@
               <div class="space-y-2 pt-1">
                 <input
                   class="input py-2 text-xs"
-                  type="url"
-                  bind:value={customAffiliateUrl}
-                  placeholder="https://pbs.twimg.com/..."
-                  aria-label="Custom affiliate badge URL"
+                  type="text"
+                  bind:value={customAffiliateInput}
+                  placeholder="@SpaceX, id:783214, tweet URL, or image URL"
+                  aria-label="Custom affiliate handle, user ID, tweet URL, or image URL"
+                  autocomplete="off"
+                  spellcheck="false"
                 />
-                <p class="text-[11px] leading-relaxed text-mist-500">
-                  Custom images load directly; use a CORS-enabled URL for PNG export.
-                </p>
+
+                {#if customAffiliateLoading}
+                  <p class="flex items-center gap-1.5 text-[11px] text-mist-400">
+                    <Spinner size={12} />
+                    Resolving affiliate avatar…
+                  </p>
+                {:else if customAffiliateError}
+                  <p class="text-[11px] leading-relaxed text-red-400">{customAffiliateError}</p>
+                {:else if customAffiliateUrl}
+                  <div class="flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-900/60 px-2.5 py-2">
+                    <img
+                      src={badgeSrc(customAffiliateUrl)}
+                      alt=""
+                      class="h-4 w-4 shrink-0 rounded-[3px] object-cover"
+                      referrerpolicy="no-referrer"
+                    />
+                    <span class="min-w-0 truncate text-[11px] text-mist-200">
+                      {customAffiliateLabel || 'Custom affiliate'}
+                    </span>
+                    <span class="ml-auto shrink-0 text-[10px] text-emerald-400">Ready</span>
+                  </div>
+                {:else}
+                  <p class="text-[11px] leading-relaxed text-mist-500">
+                    Handles, IDs, and tweet URLs resolve through FxTwitter. Direct images load
+                    as-is; use a CORS-enabled URL for PNG export.
+                  </p>
+                {/if}
+
+                {#if customAffiliateRecent.length > 0}
+                  <div class="space-y-1.5 pt-1">
+                    <p class="text-[10px] font-semibold tracking-wide text-mist-500 uppercase">
+                      Recent affiliates
+                    </p>
+                    <div class="flex flex-wrap gap-1.5">
+                      {#each customAffiliateRecent as recent (recent.key)}
+                        <button
+                          type="button"
+                          class="flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-900/70 px-2 py-1 text-[11px] text-mist-300 transition hover:border-brand-500/40 hover:text-white"
+                          title={recent.input}
+                          onclick={() => (customAffiliateInput = recent.input)}
+                        >
+                          <img
+                            src={badgeSrc(recent.avatarUrl)}
+                            alt=""
+                            class="h-3.5 w-3.5 shrink-0 rounded-[3px] object-cover"
+                            loading="lazy"
+                            referrerpolicy="no-referrer"
+                          />
+                          <span class="max-w-28 truncate">{recent.label}</span>
+                        </button>
+                      {/each}
+                    </div>
+                  </div>
+                {/if}
               </div>
             {/if}
           </div>
