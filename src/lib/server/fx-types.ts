@@ -1,6 +1,14 @@
 /** Shapes returned by https://api.fxtwitter.com — only the fields we read. */
 export type FxRawWebsite = { url?: string; display_url?: string } | null;
 
+export type FxRawAffiliation = {
+  url?: string;
+  badge_url?: string;
+  icon?: string;
+  description?: string;
+  label?: string;
+};
+
 export type FxRawAuthor = {
   id?: string;
   screen_name?: string;
@@ -19,6 +27,18 @@ export type FxRawAuthor = {
   media_count?: number;
   website?: FxRawWebsite;
   verification?: { verified?: boolean; type?: string | null } | null;
+  affiliation?: FxRawAffiliation | null;
+  affiliate?: FxRawAffiliation | null;
+  highlighted_label?: FxRawAffiliation | null;
+  badge_url?: string | null;
+  affiliate_badge_url?: string | null;
+  affiliate_label?: string | null;
+  affiliation_label?: string | null;
+  affiliation_url?: string | null;
+  profile_image_shape?: string | null;
+  avatar_shape?: string | null;
+  square_avatar?: boolean | null;
+  is_square_avatar?: boolean | null;
   protected?: boolean;
 };
 

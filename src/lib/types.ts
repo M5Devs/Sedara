@@ -1,5 +1,11 @@
 export type VerificationType = 'blue' | 'gold' | 'gray';
 
+export type AuthorAffiliation = {
+  url: string | null;
+  badgeUrl: string | null;
+  description: string | null;
+};
+
 export type TweetAuthor = {
   id: string;
   name: string;
@@ -18,6 +24,8 @@ export type TweetAuthor = {
   mediaCount: number | null;
   verified: boolean;
   verification: VerificationType | null;
+  affiliation: AuthorAffiliation | null;
+  squareAvatar: boolean;
   protected: boolean;
 };
 

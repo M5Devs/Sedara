@@ -4,7 +4,7 @@
   import Spinner from '#lib/components/Spinner.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
-  import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
+  import AuthorBadges from '#lib/components/AuthorBadges.svelte';
   import { loadTweet } from '#lib/client/api';
   import {
     buildFilename,
@@ -221,7 +221,9 @@
               <img
                 src={inlineMediaSrc(tweet.author.avatarUrl)}
                 alt=""
-                class="h-12 w-12 rounded-full object-cover"
+                class="h-12 w-12 object-cover"
+                class:rounded-md={tweet.author.squareAvatar}
+                class:rounded-full={!tweet.author.squareAvatar}
                 style="border:1px solid {theme.border};"
               />
               <div class="min-w-0 flex-1">
@@ -229,11 +231,7 @@
                   <span class="truncate text-[15px] font-bold" style="color:{theme.text};">
                     {tweet.author.name}
                   </span>
-                  {#if tweet.author.verification}
-                    <VerifiedBadge kind={tweet.author.verification} size={15} />
-                  {:else if tweet.author.verified}
-                    <VerifiedBadge kind="blue" size={15} />
-                  {/if}
+                  <AuthorBadges author={tweet.author} size={15} />
                 </div>
                 <div class="text-[13px]" style="color:{theme.textMuted};">
                   @{tweet.author.screenName}

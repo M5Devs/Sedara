@@ -1,4 +1,10 @@
-import type { Profile, Tweet, TweetAuthor, VerificationType } from '#lib/types';
+import type {
+  AuthorAffiliation,
+  Profile,
+  Tweet,
+  TweetAuthor,
+  VerificationType
+} from '#lib/types';
 import type { FxRawAuthor, FxRawTweet } from './fx-types';
 import { buildMedia, toFullBannerUrl, toFullSizeAvatarUrl } from './media';
 
@@ -32,6 +38,47 @@ export function normalizeVerificationType(
   return 'blue';
 }
 
+function firstString(...values: Array<string | null | undefined>): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+export function normalizeAffiliation(raw: FxRawAuthor | undefined): AuthorAffiliation | null {
+  const affiliation = raw?.affiliation ?? raw?.affiliate ?? raw?.highlighted_label ?? null;
+  const badgeUrl = firstString(
+    affiliation?.badge_url,
+    affiliation?.icon,
+    raw?.badge_url,
+    raw?.affiliate_badge_url
+  );
+  const description = firstString(
+    affiliation?.description,
+    affiliation?.label,
+    raw?.affiliate_label,
+    raw?.affiliation_label
+  );
+  const url = firstString(affiliation?.url, raw?.affiliation_url);
+
+  if (!badgeUrl && !description) return null;
+  return { url, badgeUrl, description };
+}
+
+function isSquareAvatar(
+  raw: FxRawAuthor | undefined,
+  verification: VerificationType | null
+): boolean {
+  if (verification === 'gold') return true;
+
+  const shape = firstString(raw?.profile_image_shape, raw?.avatar_shape)?.toLowerCase();
+  if (shape === 'square' || shape === 'rounded_square' || shape === 'rounded-square') {
+    return true;
+  }
+
+  return Boolean(raw?.square_avatar || raw?.is_square_avatar);
+}
+
 export function normalizeAuthor(raw: FxRawAuthor | undefined): TweetAuthor {
   const screenName = raw?.screen_name ?? '';
   const verification = raw?.verification?.verified
@@ -58,6 +105,8 @@ export function normalizeAuthor(raw: FxRawAuthor | undefined): TweetAuthor {
     mediaCount: raw?.media_count ?? null,
     verified: verification !== null,
     verification,
+    affiliation: normalizeAffiliation(raw),
+    squareAvatar: isSquareAvatar(raw, verification),
     protected: Boolean(raw?.protected)
   };
 }

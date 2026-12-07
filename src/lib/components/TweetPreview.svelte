@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Tweet } from '#lib/types';
   import { formatCount, formatTimestamp, inlineMediaSrc } from '#lib/client/download';
-  import VerifiedBadge from './VerifiedBadge.svelte';
+  import AuthorBadges from './AuthorBadges.svelte';
 
   let { tweet }: { tweet: Tweet } = $props();
 </script>
@@ -12,7 +12,9 @@
       <img
         src={inlineMediaSrc(tweet.author.avatarUrl)}
         alt=""
-        class="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-ink-600"
+        class="h-11 w-11 shrink-0 object-cover ring-1 ring-ink-600"
+        class:rounded-md={tweet.author.squareAvatar}
+        class:rounded-full={!tweet.author.squareAvatar}
         loading="lazy"
       />
     {/if}
@@ -20,11 +22,7 @@
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
         <span class="font-semibold text-white">{tweet.author.name}</span>
-        {#if tweet.author.verification}
-          <VerifiedBadge kind={tweet.author.verification} size={14} />
-        {:else if tweet.author.verified}
-          <VerifiedBadge kind="blue" size={14} />
-        {/if}
+        <AuthorBadges author={tweet.author} size={14} />
         <span class="text-mist-500">@{tweet.author.screenName}</span>
         <span class="text-mist-500">·</span>
         <span class="text-mist-500">{formatTimestamp(tweet.createdAtTimestamp)}</span>

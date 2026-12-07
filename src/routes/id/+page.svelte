@@ -3,7 +3,7 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
-  import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
+  import AuthorBadges from '#lib/components/AuthorBadges.svelte';
   import { loadProfile, loadTweet } from '#lib/client/api';
   import { formatCount, formatTimestamp } from '#lib/client/download';
   import { parseHandle, parseTweetId } from '#lib/parse';
@@ -98,11 +98,7 @@
         <h2 class="text-lg font-semibold text-white">Tweet</h2>
         <div class="flex items-center gap-1.5">
           <span class="chip">@{tweet.author.screenName}</span>
-          {#if tweet.author.verification}
-            <VerifiedBadge kind={tweet.author.verification} size={14} />
-          {:else if tweet.author.verified}
-            <VerifiedBadge kind="blue" size={14} />
-          {/if}
+          <AuthorBadges author={tweet.author} size={14} />
         </div>
       </div>
 
@@ -143,11 +139,7 @@
         <h2 class="text-lg font-semibold text-white">Account</h2>
         <div class="flex items-center gap-1.5">
           <span class="chip">@{profile.user.screenName}</span>
-          {#if profile.user.verification}
-            <VerifiedBadge kind={profile.user.verification} size={14} />
-          {:else if profile.user.verified}
-            <VerifiedBadge kind="blue" size={14} />
-          {/if}
+          <AuthorBadges author={profile.user} size={14} />
         </div>
       </div>
 

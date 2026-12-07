@@ -4,7 +4,7 @@
   import DownloadButton from '#lib/components/DownloadButton.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
-  import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
+  import AuthorBadges from '#lib/components/AuthorBadges.svelte';
   import { loadProfile } from '#lib/client/api';
   import {
     buildFilename,
@@ -91,7 +91,9 @@
           <img
             src={inlineMediaSrc(profile.avatar.full)}
             alt={`${profile.user.name} avatar`}
-            class="h-28 w-28 rounded-full object-cover ring-2 ring-ink-600"
+            class="h-28 w-28 object-cover ring-2 ring-ink-600"
+            class:rounded-md={profile.user.squareAvatar}
+            class:rounded-full={!profile.user.squareAvatar}
           />
 
           <div class="min-w-0 space-y-2">
@@ -149,11 +151,7 @@
         <div class="min-w-0">
           <div class="flex min-w-0 items-center gap-1.5">
             <h2 class="truncate text-lg font-semibold text-white">{profile.user.name}</h2>
-            {#if profile.user.verification}
-              <VerifiedBadge kind={profile.user.verification} size={16} />
-            {:else if profile.user.verified}
-              <VerifiedBadge kind="blue" size={16} />
-            {/if}
+            <AuthorBadges author={profile.user} size={16} />
           </div>
           <p class="text-sm text-mist-500">@{profile.user.screenName}</p>
         </div>
