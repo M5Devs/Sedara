@@ -18,7 +18,7 @@ No file ever stored.
 | --- | --- | --- |
 | **Photo Downloader** | Every attached photo, rewritten to `?name=orig` for the untouched upload | Server proxy |
 | **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions | Server proxy |
-| **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with ffmpeg.wasm | Server + browser |
+| **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with gifenc | Server + browser |
 | **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
 | **Tweet to Image** | PNG export with light / dim / dark themes and gradient backdrops | Browser only |
 | **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
@@ -36,7 +36,7 @@ Browser ──► SvelteKit routes (Cloudflare Workers or Node)
               └─ /api/download, /api/media ──► pbs.twimg.com
                                               video.twimg.com      (streamed bytes)
 
-Browser ──► html-to-image / ffmpeg.wasm / Unicode maps / counter   (no server round-trip)
+Browser ──► html-to-image / gifenc / Unicode maps / counter   (no server round-trip)
 ```
 
 - **Zero server cost:** the default adapter is `@sveltejs/adapter-cloudflare`. Every server
@@ -44,8 +44,8 @@ Browser ──► html-to-image / ffmpeg.wasm / Unicode maps / counter   (no ser
   produces an equivalent self-hostable server with no code changes.
 - **Streaming only:** the proxy hands `upstream.body` straight to the client. Videos are never
   buffered in memory; range requests are forwarded so previews can seek.
-- **Lightweight:** no `googleapis`, no `yt-dlp`, no server-side `ffmpeg`. The only runtime
-  dependencies are `html-to-image` and `@ffmpeg/ffmpeg`.
+- **Lightweight:** no `googleapis`, no `yt-dlp`, no `ffmpeg`, no WASM. The only runtime
+  dependencies are `html-to-image` and `gifenc`.
 
 ## Quick start
 
@@ -87,12 +87,11 @@ The repository's root `wrangler.jsonc` sets the Worker name, compatibility date,
 ## Configuration
 
 SvelteKit 3 declares environment variables in `src/env.ts` and exposes them through
-`$app/env/public`. Both variables are optional.
+`$app/env/public`. The variable is optional.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PUBLIC_GOOGLE_CLIENT_ID` | empty | Enables **Save to Drive**. Empty hides the integration. |
-| `PUBLIC_FFMPEG_CORE_BASE` | jsDelivr `@ffmpeg/core@0.12.10` | Where the single-threaded ffmpeg core is loaded from. |
 
 For local development, copy `.env.example` to `.env` and fill in what you need. On Cloudflare,
 set them as Worker variables (`wrangler.jsonc` → `vars`, or the dashboard). On Node, export them
@@ -144,9 +143,10 @@ X stores GIFs as silent MP4 loops. Sedara offers two buttons:
 
 - **Download MP4 (Fast)** — streams the loop immediately.
 - **Convert & Download as .GIF** — fetches the MP4 through `/api/download` (so CORS cannot block
-  it), loads the **single-threaded** `@ffmpeg/core` build (no COOP/COEP headers required), and
-  encodes with `palettegen` / `paletteuse` at 480 px wide and 15 fps. Progress and cancel are
-  wired to the UI. The core is cached by the browser for the rest of the session.
+  it), loads it into an offscreen `<video>`, samples frames onto a canvas at 15 fps (capped at
+  480 px wide, or the original width if smaller), and encodes them with the ~9 KB `gifenc`
+  library. No WASM and no CDN downloads. Progress and cancel are wired to the UI, and every
+  object URL is revoked when the conversion finishes or is cancelled.
 
 ## Known limitations
 

@@ -1,4 +1,4 @@
-import { ffmpegCoreBase } from './config';
+import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 
 export type GifProgress = {
   ratio: number;
@@ -12,111 +12,202 @@ export type ConvertOptions = {
   fps?: number;
 };
 
-async function toBlobURL(url: string, mimeType: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Could not load the ffmpeg core from ${url} (HTTP ${response.status}).`);
-  }
+const DEFAULT_MAX_WIDTH = 480;
+const DEFAULT_FPS = 15;
 
-  const buffer = await response.arrayBuffer();
-  return URL.createObjectURL(new Blob([buffer], { type: mimeType }));
+function abortError(): DOMException {
+  return new DOMException('Conversion cancelled.', 'AbortError');
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortError();
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function waitForEvent(
+  video: HTMLVideoElement,
+  event: 'loadeddata' | 'seeked',
+  signal?: AbortSignal
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      video.removeEventListener(event, onEvent);
+      video.removeEventListener('error', onError);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onEvent = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error('The browser could not decode this MP4.'));
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(abortError());
+    };
+
+    video.addEventListener(event, onEvent, { once: true });
+    video.addEventListener('error', onError, { once: true });
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function seekTo(video: HTMLVideoElement, time: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (Math.abs(video.currentTime - time) < 1e-4) {
+      resolve();
+      return;
+    }
+
+    const cleanup = () => {
+      video.removeEventListener('seeked', onSeeked);
+      video.removeEventListener('error', onError);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onSeeked = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error('The browser could not decode this MP4.'));
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(abortError());
+    };
+
+    video.addEventListener('seeked', onSeeked, { once: true });
+    video.addEventListener('error', onError, { once: true });
+    signal?.addEventListener('abort', onAbort, { once: true });
+
+    try {
+      video.currentTime = time;
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
+  });
 }
 
 /**
- * Converts an X GIF (an MP4 loop) to a real .gif entirely in the browser.
+ * Converts an X GIF (a silent MP4 loop) into a real .gif in the browser.
  *
- * Uses the single-threaded @ffmpeg/core build, which works without
- * cross-origin isolation (no COOP/COEP headers required).
+ * Frames are sampled by seeking through the video at `fps`, drawn onto a
+ * canvas capped at `maxWidth`, and encoded with gifenc. No WASM and no CDN
+ * downloads are involved.
  */
 export async function convertMp4ToGif(
   sourceUrl: string,
   options: ConvertOptions = {}
 ): Promise<Blob> {
-  const { onProgress, signal, maxWidth = 480, fps = 15 } = options;
+  const {
+    onProgress,
+    signal,
+    maxWidth = DEFAULT_MAX_WIDTH,
+    fps = DEFAULT_FPS
+  } = options;
 
-  if (signal?.aborted) {
-    throw new DOMException('Conversion cancelled.', 'AbortError');
-  }
-
-  const { FFmpeg } = await import('@ffmpeg/ffmpeg');
-  const ffmpeg = new FFmpeg();
-  const objectUrls: string[] = [];
-  let aborted = false;
-
-  const handleAbort = () => {
-    aborted = true;
-    try {
-      ffmpeg.terminate();
-    } catch {
-      // already terminated
-    }
-  };
-  signal?.addEventListener('abort', handleAbort, { once: true });
-
+  const frameDelay = Math.max(20, Math.round(1000 / fps));
   const report = (ratio: number, message: string) => {
     onProgress?.({ ratio: Math.min(1, Math.max(0, ratio)), message });
   };
 
+  throwIfAborted(signal);
+
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+
+  let objectUrl: string | null = null;
+
   try {
-    report(0.02, 'Loading ffmpeg core…');
-
-    const coreURL = await toBlobURL(`${ffmpegCoreBase}/ffmpeg-core.js`, 'text/javascript');
-    objectUrls.push(coreURL);
-    const wasmURL = await toBlobURL(`${ffmpegCoreBase}/ffmpeg-core.wasm`, 'application/wasm');
-    objectUrls.push(wasmURL);
-
-    ffmpeg.on('progress', ({ progress }) => {
-      // Encoding occupies the last 85% of the bar.
-      report(0.15 + Math.min(1, Math.max(0, progress)) * 0.85, 'Encoding GIF…');
-    });
-
-    await ffmpeg.load({ coreURL, wasmURL });
-    if (aborted) throw new DOMException('Conversion cancelled.', 'AbortError');
-
-    report(0.1, 'Fetching MP4…');
-    const response = await fetch(sourceUrl);
+    report(0.02, 'Fetching MP4…');
+    const response = await fetch(sourceUrl, { signal });
     if (!response.ok) {
       throw new Error(`Could not fetch the MP4 (HTTP ${response.status}).`);
     }
 
-    const source = new Uint8Array(await response.arrayBuffer());
-    await ffmpeg.writeFile('input.mp4', source);
-    if (aborted) throw new DOMException('Conversion cancelled.', 'AbortError');
+    const source = await response.blob();
+    throwIfAborted(signal);
 
-    report(0.15, 'Building palette and encoding…');
+    objectUrl = URL.createObjectURL(source);
+    video.src = objectUrl;
 
-    const filter = [
-      `fps=${fps}`,
-      `scale=${maxWidth}:-1:flags=lanczos`,
-      'split[s0][s1]',
-      '[s0]palettegen=max_colors=256:stats_mode=diff[p]',
-      '[s1][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle'
-    ].join(',');
+    report(0.06, 'Reading video metadata…');
+    await waitForEvent(video, 'loadeddata', signal);
+    throwIfAborted(signal);
 
-    await ffmpeg.exec(['-i', 'input.mp4', '-vf', filter, '-loop', '0', 'out.gif']);
-    if (aborted) throw new DOMException('Conversion cancelled.', 'AbortError');
-
-    const output = await ffmpeg.readFile('out.gif');
-    if (typeof output === 'string') {
-      throw new Error('ffmpeg returned unexpected text output.');
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
+    if (!sourceWidth || !sourceHeight) {
+      throw new Error('The MP4 has no video track.');
+    }
+    if (!Number.isFinite(video.duration) || video.duration <= 0) {
+      throw new Error('The MP4 duration is unknown.');
     }
 
+    const width = Math.max(1, Math.min(maxWidth, sourceWidth));
+    const height = Math.max(1, Math.round((sourceHeight / sourceWidth) * width));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      throw new Error('Canvas 2D is not available in this browser.');
+    }
+
+    const totalFrames = Math.max(1, Math.ceil(video.duration * fps));
+    const lastFrameTime = Math.max(0, video.duration - 0.05);
+    const encoder = GIFEncoder();
+
+    for (let frame = 0; frame < totalFrames; frame += 1) {
+      throwIfAborted(signal);
+
+      await seekTo(video, Math.min(frame / fps, lastFrameTime), signal);
+      throwIfAborted(signal);
+
+      context.drawImage(video, 0, 0, width, height);
+      const { data } = context.getImageData(0, 0, width, height);
+      const palette = quantize(data, 256);
+      const index = applyPalette(data, palette);
+
+      encoder.writeFrame(index, width, height, {
+        palette,
+        delay: frameDelay,
+        ...(frame === 0 ? { repeat: 0 } : {})
+      });
+
+      report(
+        0.08 + ((frame + 1) / totalFrames) * 0.88,
+        `Encoding frame ${frame + 1} of ${totalFrames}…`
+      );
+      await yieldToEventLoop();
+    }
+
+    throwIfAborted(signal);
+    report(0.98, 'Finalizing GIF…');
+    encoder.finish();
+
+    const bytes = encoder.bytes();
     report(1, 'Done');
-    const bytes = new Uint8Array(output.byteLength);
-    bytes.set(output);
-    return new Blob([bytes.buffer], { type: 'image/gif' });
+    return new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' });
   } catch (error) {
-    if (aborted || (error instanceof DOMException && error.name === 'AbortError')) {
-      throw new DOMException('Conversion cancelled.', 'AbortError');
+    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+      throw abortError();
     }
     throw error;
   } finally {
-    signal?.removeEventListener('abort', handleAbort);
-    try {
-      ffmpeg.terminate();
-    } catch {
-      // already terminated
-    }
-    for (const url of objectUrls) URL.revokeObjectURL(url);
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 }

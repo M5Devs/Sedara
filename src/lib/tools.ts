@@ -70,7 +70,7 @@ export const tools: Tool[] = [
     title: 'GIF Downloader',
     short: 'MP4 loop or true .gif',
     description:
-      'Grab the MP4 loop X uses for GIFs, or convert it to a real .gif in your browser with ffmpeg.wasm.',
+      'Grab the MP4 loop X uses for GIFs, or convert it to a real .gif in your browser with gifenc.',
     icon: 'gif',
     group: 'media'
   },

@@ -10,6 +10,7 @@
   import {
     buildFilename,
     downloadBlob,
+    downloadHref,
     formatDuration,
     inlineMediaSrc
   } from '#lib/client/download';
@@ -57,7 +58,7 @@
 
     try {
       const maxWidth = gif.width && gif.width > 0 ? Math.min(480, gif.width) : 480;
-      const blob = await convertMp4ToGif(inlineMediaSrc(gif.best.url), {
+      const blob = await convertMp4ToGif(downloadHref(gif.best.url), {
         maxWidth,
         signal: controller.signal,
         onProgress: ({ ratio, message }) => {
@@ -92,7 +93,7 @@
 
 <ToolHeader
   title="GIF Downloader"
-  description="X stores GIFs as silent MP4 loops. Grab the MP4 instantly, or convert it to a real .gif with ffmpeg.wasm — entirely in your browser, with no upload and no server-side ffmpeg."
+  description="X stores GIFs as silent MP4 loops. Grab the MP4 instantly, or convert it to a real .gif with the lightweight gifenc encoder — entirely in your browser, with no upload, no WASM, and no server-side ffmpeg."
   icon="gif"
   eyebrow="Media"
 />
@@ -184,7 +185,7 @@
                 <div class="space-y-2 rounded-xl border border-ink-700 bg-ink-900/70 p-3">
                   <ProgressBar value={progress} label={stage} />
                   <div class="flex items-center justify-between text-[11px] text-mist-500">
-                    <span>Encoding at 480px wide, 15 fps with palettegen/paletteuse.</span>
+                    <span>Encoding at up to 480px wide, 15 fps in your browser.</span>
                     <button type="button" class="btn btn-ghost btn-sm" onclick={cancel}>Cancel</button>
                   </div>
                 </div>
@@ -199,7 +200,7 @@
       <Alert
         type="info"
         title="About .GIF conversion"
-        message="The first conversion downloads the single-threaded ffmpeg core (~30 MB) from jsDelivr, so it can take a few seconds. Later conversions reuse it for the rest of the session. GIFs are encoded at 480px / 15 fps to keep files shareable."
+        message="Conversion runs entirely in your browser with gifenc (~9 KB) — no WASM and no CDN downloads. Frames are sampled at 15 fps and capped at 480px wide, so files stay fast and shareable."
       />
     {/if}
   {/if}
