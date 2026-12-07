@@ -1,4 +1,4 @@
-import type { Profile, Tweet, TweetAuthor } from '#lib/types';
+import type { Profile, Tweet, TweetAuthor, VerificationType } from '#lib/types';
 import type { FxRawAuthor, FxRawTweet } from './fx-types';
 import { buildMedia, toFullBannerUrl, toFullSizeAvatarUrl } from './media';
 
@@ -17,8 +17,26 @@ export function cleanTweetText(raw: FxRawTweet): string {
   return text.trim();
 }
 
+export function normalizeVerificationType(
+  type: string | null | undefined
+): VerificationType | null {
+  const value = type?.trim().toLowerCase();
+  if (!value) return null;
+
+  if (['business', 'organization', 'organisation', 'company', 'gold'].includes(value)) {
+    return 'gold';
+  }
+  if (['government', 'official', 'gray', 'grey'].includes(value)) {
+    return 'gray';
+  }
+  return 'blue';
+}
+
 export function normalizeAuthor(raw: FxRawAuthor | undefined): TweetAuthor {
   const screenName = raw?.screen_name ?? '';
+  const verification = raw?.verification?.verified
+    ? (normalizeVerificationType(raw.verification.type) ?? 'blue')
+    : null;
 
   return {
     id: raw?.id ?? '',
@@ -38,7 +56,8 @@ export function normalizeAuthor(raw: FxRawAuthor | undefined): TweetAuthor {
     likes: raw?.likes ?? null,
     tweets: raw?.tweets ?? raw?.statuses ?? null,
     mediaCount: raw?.media_count ?? null,
-    verified: Boolean(raw?.verification?.verified),
+    verified: verification !== null,
+    verification,
     protected: Boolean(raw?.protected)
   };
 }

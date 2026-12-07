@@ -1,15 +1,21 @@
 <script lang="ts">
   import Alert from '#lib/components/Alert.svelte';
-  import Icon from '#lib/components/Icon.svelte';
   import Segmented from '#lib/components/Segmented.svelte';
   import Spinner from '#lib/components/Spinner.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
+  import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
   import { loadTweet } from '#lib/client/api';
-  import { buildFilename, formatCount, formatTimestamp, inlineMediaSrc } from '#lib/client/download';
+  import {
+    buildFilename,
+    formatCount,
+    formatDuration,
+    formatTimestamp,
+    inlineMediaSrc
+  } from '#lib/client/download';
   import { tokenizeTweetText } from '#lib/client/text';
   import { GRADIENTS, TWEET_THEMES, getGradient, getTheme } from '#lib/client/themes';
-  import type { Tweet } from '#lib/types';
+  import type { MediaPhoto, MediaVideo, Tweet } from '#lib/types';
 
   let input = $state('');
   let loading = $state(false);
@@ -28,14 +34,22 @@
 
   const theme = $derived(getTheme(themeId));
   const gradient = $derived(getGradient(gradientId));
-  const photos = $derived(tweet?.media.photos.slice(0, 4) ?? []);
+  const mediaItems = $derived(tweet?.media.all.slice(0, 4) ?? []);
   const textTokens = $derived(tweet ? tokenizeTweetText(tweet.text) : []);
-  const extraPhotos = $derived(Math.max(0, (tweet?.media.photos.length ?? 0) - 4));
+  const extraMedia = $derived(Math.max(0, (tweet?.media.all.length ?? 0) - 4));
   const canvasStyle = $derived(
     gradient.id === 'none'
       ? `background-color:${theme.surface};`
       : `background-image:${gradient.css};`
   );
+
+  function mediaSource(item: MediaPhoto | MediaVideo): string {
+    return item.kind === 'photo' ? item.originalUrl : (item.thumbnailUrl ?? '');
+  }
+
+  function mediaAlt(item: MediaPhoto | MediaVideo): string {
+    return item.kind === 'photo' ? (item.altText ?? '') : '';
+  }
 
   async function run() {
     loading = true;
@@ -215,8 +229,10 @@
                   <span class="truncate text-[15px] font-bold" style="color:{theme.text};">
                     {tweet.author.name}
                   </span>
-                  {#if tweet.author.verified}
-                    <span style="color:{theme.accent};" title="Verified"><Icon name="check" size={14} /></span>
+                  {#if tweet.author.verification}
+                    <VerifiedBadge kind={tweet.author.verification} size={15} />
+                  {:else if tweet.author.verified}
+                    <VerifiedBadge kind="blue" size={15} />
                   {/if}
                 </div>
                 <div class="text-[13px]" style="color:{theme.textMuted};">
@@ -241,41 +257,66 @@
               style="color:{theme.text};"
             >{#each textTokens as token, index (index)}{#if token.type === 'text'}{token.value}{:else}<span style="color:#1d9bf0;">{token.value}</span>{/if}{/each}</p>
 
-            {#if photos.length > 0}
+            {#if mediaItems.length > 0}
               <div
                 class="mt-4 grid gap-1 overflow-hidden rounded-2xl"
-                style="border:1px solid {theme.border}; grid-template-columns:{photos.length === 1
+                style="border:1px solid {theme.border}; grid-template-columns:{mediaItems.length === 1
                   ? '1fr'
                   : '1fr 1fr'};"
               >
-                {#each photos as photo, index (photo.originalUrl)}
+                {#each mediaItems as item, index (`${item.kind}-${index}`)}
                   <div
                     class="relative"
-                    style="background:{theme.surfaceMuted};{photos.length === 3 && index === 0
+                    style="background:{theme.surfaceMuted};{mediaItems.length === 3 && index === 0
                       ? 'grid-column: span 2;'
                       : ''}"
                   >
                     <img
-                      src={inlineMediaSrc(photo.originalUrl)}
-                      alt={photo.altText ?? ''}
+                      src={inlineMediaSrc(mediaSource(item))}
+                      alt={mediaAlt(item)}
                       class={imageFit === 'full'
-                        ? photos.length === 1
+                        ? mediaItems.length === 1
                           ? 'block h-auto w-full'
-                          : photos.length === 3 && index === 0
+                          : mediaItems.length === 3 && index === 0
                             ? 'aspect-[2/1] w-full object-contain'
                             : 'aspect-square w-full object-contain'
-                        : photos.length === 1
+                        : mediaItems.length === 1
                           ? 'aspect-[16/10] w-full object-cover'
-                          : photos.length === 3 && index === 0
+                          : mediaItems.length === 3 && index === 0
                             ? 'aspect-[2/1] w-full object-cover'
                             : 'aspect-square w-full object-cover'}
                     />
-                    {#if index === 3 && extraPhotos > 0}
+
+                    {#if item.kind === 'video'}
+                      <div class="pointer-events-none absolute inset-0 grid place-items-center">
+                        <span
+                          class="grid h-12 w-12 place-items-center rounded-full bg-black/60 pl-0.5 text-[18px] leading-none text-white shadow-lg backdrop-blur-[2px]"
+                          aria-hidden="true"
+                        >
+                          ▶
+                        </span>
+                      </div>
+                      {#if item.duration}
+                        <span
+                          class="absolute right-2 bottom-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                        >
+                          {formatDuration(item.duration)}
+                        </span>
+                      {/if}
+                    {:else if item.kind === 'gif'}
+                      <span
+                        class="absolute bottom-2 left-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white"
+                      >
+                        GIF
+                      </span>
+                    {/if}
+
+                    {#if index === 3 && extraMedia > 0}
                       <div
                         class="absolute inset-0 grid place-items-center text-2xl font-bold text-white"
                         style="background:rgba(0,0,0,0.55);"
                       >
-                        +{extraPhotos}
+                        +{extraMedia}
                       </div>
                     {/if}
                   </div>

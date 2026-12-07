@@ -1,3 +1,5 @@
+export type VerificationType = 'blue' | 'gold' | 'gray';
+
 export type TweetAuthor = {
   id: string;
   name: string;
@@ -15,6 +17,7 @@ export type TweetAuthor = {
   tweets: number | null;
   mediaCount: number | null;
   verified: boolean;
+  verification: VerificationType | null;
   protected: boolean;
 };
 

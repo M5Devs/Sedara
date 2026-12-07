@@ -18,7 +18,7 @@ export type FxRawAuthor = {
   statuses?: number;
   media_count?: number;
   website?: FxRawWebsite;
-  verification?: { verified?: boolean } | null;
+  verification?: { verified?: boolean; type?: string | null } | null;
   protected?: boolean;
 };
 

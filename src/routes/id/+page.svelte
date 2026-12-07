@@ -3,6 +3,7 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
+  import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
   import { loadProfile, loadTweet } from '#lib/client/api';
   import { formatCount, formatTimestamp } from '#lib/client/download';
   import { parseHandle, parseTweetId } from '#lib/parse';
@@ -95,7 +96,14 @@
     <section class="card space-y-3 p-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-semibold text-white">Tweet</h2>
-        <span class="chip">@{tweet.author.screenName}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="chip">@{tweet.author.screenName}</span>
+          {#if tweet.author.verification}
+            <VerifiedBadge kind={tweet.author.verification} size={14} />
+          {:else if tweet.author.verified}
+            <VerifiedBadge kind="blue" size={14} />
+          {/if}
+        </div>
       </div>
 
       {@render row('Tweet ID', tweet.id)}
@@ -133,7 +141,14 @@
     <section class="card space-y-3 p-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-semibold text-white">Account</h2>
-        <span class="chip">@{profile.user.screenName}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="chip">@{profile.user.screenName}</span>
+          {#if profile.user.verification}
+            <VerifiedBadge kind={profile.user.verification} size={14} />
+          {:else if profile.user.verified}
+            <VerifiedBadge kind="blue" size={14} />
+          {/if}
+        </div>
       </div>
 
       {@render row('User ID', profile.user.id)}

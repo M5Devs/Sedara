@@ -153,25 +153,14 @@ export function buildMedia(raw: FxRawTweet['media']): TweetMedia {
     }
   );
 
-  const photos = items
-    .filter((item) => item.type === 'photo')
-    .map(buildPhoto)
-    .filter((photo): photo is MediaPhoto => photo !== null);
-
-  const videos = items
-    .filter((item) => item.type !== 'photo' && item.type !== 'gif' && item.type !== 'animated_gif')
-    .map(buildVideo)
-    .filter((video): video is MediaVideo => video !== null);
-
-  const gifs = items
-    .filter((item) => item.type === 'gif' || item.type === 'animated_gif')
-    .map(buildVideo)
-    .filter((video): video is MediaVideo => video !== null);
+  const all = items
+    .map((item) => (item.type === 'photo' ? buildPhoto(item) : buildVideo(item)))
+    .filter((item): item is MediaPhoto | MediaVideo => item !== null);
 
   return {
-    photos,
-    videos,
-    gifs,
-    all: [...photos, ...videos, ...gifs]
+    photos: all.filter((item): item is MediaPhoto => item.kind === 'photo'),
+    videos: all.filter((item): item is MediaVideo => item.kind === 'video'),
+    gifs: all.filter((item): item is MediaVideo => item.kind === 'gif'),
+    all
   };
 }

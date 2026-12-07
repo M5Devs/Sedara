@@ -4,6 +4,7 @@
   import DownloadButton from '#lib/components/DownloadButton.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
+  import VerifiedBadge from '#lib/components/VerifiedBadge.svelte';
   import { loadProfile } from '#lib/client/api';
   import {
     buildFilename,
@@ -146,7 +147,14 @@
     <section class="card p-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="truncate text-lg font-semibold text-white">{profile.user.name}</h2>
+          <div class="flex min-w-0 items-center gap-1.5">
+            <h2 class="truncate text-lg font-semibold text-white">{profile.user.name}</h2>
+            {#if profile.user.verification}
+              <VerifiedBadge kind={profile.user.verification} size={16} />
+            {:else if profile.user.verified}
+              <VerifiedBadge kind="blue" size={16} />
+            {/if}
+          </div>
           <p class="text-sm text-mist-500">@{profile.user.screenName}</p>
         </div>
         <a
