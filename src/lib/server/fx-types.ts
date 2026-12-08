@@ -1,6 +1,27 @@
 /** Shapes returned by https://api.fxtwitter.com — only the fields we read. */
 export type FxRawWebsite = { url?: string; display_url?: string } | null;
 
+export type FxRawFacet = {
+  type?: string;
+  indices?: [number, number];
+  original?: string;
+  replacement?: string;
+  display?: string;
+};
+
+export type FxRawCardImage = {
+  url?: string;
+  width?: number;
+  height?: number;
+} | null;
+
+export type FxRawCard = {
+  url?: string;
+  title?: string;
+  domain?: string;
+  image?: FxRawCardImage;
+} | null;
+
 export type FxRawAffiliation = {
   url?: string;
   badge_url?: string;
@@ -66,7 +87,11 @@ export type FxRawTweet = {
   id?: string;
   url?: string;
   text?: string;
-  raw_text?: { text?: string; display_text_range?: [number, number] };
+  raw_text?: {
+    text?: string;
+    display_text_range?: [number, number];
+    facets?: FxRawFacet[];
+  };
   created_at?: string;
   created_timestamp?: number;
   lang?: string;
@@ -85,7 +110,9 @@ export type FxRawTweet = {
     all?: FxRawMedia[];
     videos?: FxRawMedia[];
     photos?: FxRawMedia[];
+    external?: FxRawCard | FxRawCard[];
   } | null;
+  card?: FxRawCard;
   quote?: FxRawTweet | null;
 };
 

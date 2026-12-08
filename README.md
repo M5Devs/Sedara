@@ -26,7 +26,7 @@ No file ever stored.
 | **Thread Unroller** | Walks `replying_to_status` backwards from the last tweet (20 max), then exports Markdown, text, or print-to-PDF | Server + browser |
 | **Link Cleaner** | Strips every query string and fragment, with copy buttons for `x.com`, `fxtwitter.com`, `fixupx.com`, and `vxtwitter.com` | Browser only |
 | **Metadata Stripper** | Redraws JPEG/PNG/WebP files through a canvas to remove EXIF, GPS, camera, and XMP metadata | Browser only |
-| **Tweet to Image** | PNG export with light / dim / dark themes, gradients, image-fit controls, nested quote tweets, and cached custom affiliate badges | Browser only |
+| **Tweet to Image** | PNG export with light / dim / dark themes, gradients, image-fit controls, expanded `t.co` URLs, X-style link preview cards, nested quote tweets, and cached custom affiliate badges | Browser only |
 | **Affiliate Directory** | Browse/search curated X affiliate badges and submit entries through a pre-filled GitHub issue | Browser + JSON API |
 | **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
 | **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |

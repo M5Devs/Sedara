@@ -3,24 +3,69 @@ import type {
   Profile,
   Tweet,
   TweetAuthor,
+  TweetLinkCard,
   VerificationType
 } from '#lib/types';
-import type { FxRawAuthor, FxRawTweet } from './fx-types';
+import type { FxRawAuthor, FxRawCard, FxRawFacet, FxRawTweet } from './fx-types';
 import { buildMedia, toFullBannerUrl, toFullSizeAvatarUrl } from './media';
+
+function applyFacets(
+  text: string,
+  facets: FxRawFacet[],
+  start: number,
+  end: number
+): string {
+  const replacements = facets
+    .filter(
+      (facet) =>
+        Array.isArray(facet.indices) &&
+        facet.indices.length === 2 &&
+        facet.indices[1] > start &&
+        facet.indices[0] < end
+    )
+    .map((facet) => ({
+      start: facet.indices![0],
+      end: facet.indices![1],
+      value: firstString(facet.display, facet.replacement, facet.original) ?? ''
+    }))
+    .sort((a, b) => a.start - b.start);
+
+  if (replacements.length === 0) return text.slice(start, end);
+
+  let cursor = start;
+  let output = '';
+
+  for (const replacement of replacements) {
+    const from = Math.max(cursor, replacement.start);
+    const to = Math.min(end, replacement.end);
+    if (from >= to) continue;
+
+    if (from > cursor) output += text.slice(cursor, from);
+    output += replacement.value;
+    cursor = to;
+  }
+
+  return output + text.slice(cursor, end);
+}
 
 /**
  * Prefers `display_text_range` so trailing media t.co links (and note-tweet
- * truncation artefacts) do not leak into the rendered card.
+ * truncation artefacts) do not leak into the rendered card. When FxTwitter
+ * supplies facets, t.co links are replaced with their readable display URL.
  */
 export function cleanTweetText(raw: FxRawTweet): string {
-  const text = raw.raw_text?.text ?? raw.text ?? '';
-  const range = raw.raw_text?.display_text_range;
+  const rawText = raw.raw_text;
+  const text = rawText?.text ?? raw.text ?? '';
+  const range = rawText?.display_text_range;
+  const start = range && range.length === 2 && range[1] > range[0] ? range[0] : 0;
+  const end = range && range.length === 2 && range[1] > range[0] ? range[1] : text.length;
+  const facets = rawText?.facets ?? [];
 
-  if (range && range.length === 2 && range[1] > range[0]) {
-    return text.slice(range[0], range[1]).trim();
+  if (facets.length > 0) {
+    return applyFacets(text, facets, start, end).trim();
   }
 
-  return text.trim();
+  return (raw.text ?? text.slice(start, end)).trim();
 }
 
 export function normalizeVerificationType(
@@ -43,6 +88,46 @@ function firstString(...values: Array<string | null | undefined>): string | null
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return null;
+}
+
+function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeLinkCard(raw: FxRawTweet): TweetLinkCard | null {
+  const external = raw.media?.external;
+  const card: FxRawCard = raw.card ?? (Array.isArray(external) ? external[0] : external) ?? null;
+  if (!card) return null;
+
+  const url = safeHttpUrl(card.url);
+  if (!url) return null;
+
+  const title = firstString(card.title, card.domain, url);
+  if (!title) return null;
+
+  let domain = firstString(card.domain);
+  if (!domain) {
+    try {
+      domain = new URL(url).hostname;
+    } catch {
+      domain = null;
+    }
+  }
+
+  return {
+    url,
+    title,
+    domain: domain ?? 'link',
+    imageUrl: safeHttpUrl(card.image?.url),
+    imageWidth: card.image?.width ?? null,
+    imageHeight: card.image?.height ?? null
+  };
 }
 
 export function normalizeAffiliation(raw: FxRawAuthor | undefined): AuthorAffiliation | null {
@@ -133,6 +218,7 @@ export function normalizeTweet(raw: FxRawTweet): Tweet {
       views: raw.views ?? null
     },
     media: buildMedia(raw.media),
+    linkCard: normalizeLinkCard(raw),
     quote: raw.quote ? normalizeTweet(raw.quote) : null
   };
 }

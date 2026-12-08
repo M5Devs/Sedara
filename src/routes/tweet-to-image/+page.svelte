@@ -27,7 +27,8 @@
     formatDuration,
     formatTimestamp,
     inlineMediaSrc,
-    affiliateMediaSrc
+    affiliateMediaSrc,
+    cardMediaSrc
   } from '#lib/client/download';
   import { tokenizeTweetText } from '#lib/client/text';
   import { GRADIENTS, TWEET_THEMES, getGradient, getTheme } from '#lib/client/themes';
@@ -43,6 +44,7 @@
   let imageFit = $state<'full' | 'crop'>('full');
   let watermark = $state(true);
   let showQuote = $state(true);
+  let showLinkCard = $state(true);
   let verificationChoice = $state<VerificationChoice>('auto');
   let affiliateChoice = $state<AffiliateChoice>('auto');
   let customAffiliateInput = $state('');
@@ -65,6 +67,15 @@
   const quoteMedia = $derived(quote?.media.all[0] ?? null);
   const squareAvatar = $derived(tweet ? resolveSquareAvatar(tweet.author, verificationChoice) : false);
   const mediaItems = $derived(tweet?.media.all.slice(0, 4) ?? []);
+  const linkCard = $derived(tweet?.linkCard ?? null);
+  const cardImageWide = $derived(
+    Boolean(
+      linkCard?.imageUrl &&
+        linkCard.imageWidth &&
+        linkCard.imageHeight &&
+        linkCard.imageWidth / linkCard.imageHeight >= 1.4
+    )
+  );
   const textTokens = $derived(tweet ? tokenizeTweetText(tweet.text) : []);
   const extraMedia = $derived(Math.max(0, (tweet?.media.all.length ?? 0) - 4));
   const canvasStyle = $derived(
@@ -170,6 +181,7 @@
     try {
       tweet = await loadTweet(input);
       showQuote = true;
+      showLinkCard = true;
     } catch (caught) {
       tweet = null;
       error = caught instanceof Error ? caught.message : 'Something went wrong.';
@@ -184,6 +196,7 @@
     error = '';
     exportError = '';
     showQuote = true;
+    showLinkCard = true;
     verificationChoice = 'auto';
     affiliateChoice = 'auto';
     customAffiliateInput = '';
@@ -408,6 +421,54 @@
                 style="color:{theme.text};"
               >{#each textTokens as token, index (index)}{#if token.type === 'text'}{token.value}{:else}<span style="color:#1d9bf0;">{token.value}</span>{/if}{/each}</p>
 
+              {#if linkCard && showLinkCard && mediaItems.length === 0}
+                <a
+                  href={linkCard.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-4 block overflow-hidden rounded-2xl transition hover:brightness-105"
+                  style="border:1px solid {theme.border}; background:{theme.surfaceMuted}; color:{theme.text};"
+                >
+                  {#if cardImageWide && linkCard.imageUrl}
+                    <img
+                      src={cardMediaSrc(linkCard.imageUrl)}
+                      alt=""
+                      class="aspect-[1.91/1] w-full object-cover"
+                      style="border-bottom:1px solid {theme.border};"
+                      onerror={(event) => {
+                        (event.currentTarget as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                    <div class="p-3">
+                      <p class="text-[12px]" style="color:{theme.textMuted};">{linkCard.domain}</p>
+                      <p class="mt-0.5 line-clamp-2 text-[14px] font-semibold" style="color:{theme.text};">
+                        {linkCard.title}
+                      </p>
+                    </div>
+                  {:else}
+                    <div class="flex items-center gap-3 p-3">
+                      {#if linkCard.imageUrl}
+                        <img
+                          src={cardMediaSrc(linkCard.imageUrl)}
+                          alt=""
+                          class="h-16 w-16 shrink-0 rounded-lg object-cover"
+                          style="border:1px solid {theme.border};"
+                          onerror={(event) => {
+                            (event.currentTarget as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      {/if}
+                      <div class="min-w-0">
+                        <p class="text-[12px]" style="color:{theme.textMuted};">{linkCard.domain}</p>
+                        <p class="mt-0.5 line-clamp-2 text-[14px] font-semibold" style="color:{theme.text};">
+                          {linkCard.title}
+                        </p>
+                      </div>
+                    </div>
+                  {/if}
+                </a>
+              {/if}
+
               {#if quote && showQuote}
                 <div
                   class="mt-4 overflow-hidden rounded-2xl"
@@ -549,7 +610,33 @@
       </div>
       </div>
 
-      <aside class="space-y-4" aria-label="Badge overrides">
+      <aside class="space-y-4" aria-label="Export options and badge overrides">
+        <div class="card space-y-3 p-5">
+          <div>
+            <p class="label">Link preview</p>
+            <p class="mt-2 text-xs leading-relaxed text-mist-500">
+              Show the X-style link card when FxTwitter returns one and the tweet has no photo or
+              video.
+            </p>
+          </div>
+          <label class="flex cursor-pointer items-center justify-between gap-3 text-xs text-mist-300">
+            <span>Show link preview card</span>
+            <input
+              type="checkbox"
+              bind:checked={showLinkCard}
+              class="h-4 w-4 accent-brand-500"
+              disabled={!linkCard}
+            />
+          </label>
+          {#if linkCard}
+            <p class="text-[11px] text-mist-400">
+              Card: <span class="text-mist-200">{linkCard.domain}</span>
+            </p>
+          {:else}
+            <p class="text-[11px] text-mist-500">No external card on this tweet.</p>
+          {/if}
+        </div>
+
         <div class="card space-y-5 p-5">
           <div>
             <p class="label">Badge overrides</p>

@@ -28,6 +28,14 @@ export function affiliateMediaSrc(mediaUrl: string | null | undefined): string {
     : normalized;
 }
 
+/** Proxies allowlisted X card thumbnails; other hosts load directly. */
+export function cardMediaSrc(mediaUrl: string | null | undefined): string {
+  if (!mediaUrl) return '';
+  return isProxyableMediaUrl(mediaUrl)
+    ? `/api/download?url=${encodeURIComponent(mediaUrl)}`
+    : mediaUrl;
+}
+
 /** True when a URL may be routed through Sedara's host-allowlisted media proxy. */
 export function isProxyableMediaUrl(mediaUrl: string | null | undefined): boolean {
   if (!mediaUrl) return false;

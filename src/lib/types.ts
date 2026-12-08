@@ -78,6 +78,15 @@ export type TweetMedia = {
   all: Array<MediaPhoto | MediaVideo>;
 };
 
+export type TweetLinkCard = {
+  url: string;
+  title: string;
+  domain: string;
+  imageUrl: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+};
+
 export type Tweet = {
   id: string;
   url: string;
@@ -92,6 +101,7 @@ export type Tweet = {
   author: TweetAuthor;
   stats: TweetStats;
   media: TweetMedia;
+  linkCard: TweetLinkCard | null;
   quote: Tweet | null;
 };
 
