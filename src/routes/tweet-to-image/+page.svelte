@@ -45,6 +45,11 @@
   let watermark = $state(true);
   let showQuote = $state(true);
   let showLinkCard = $state(true);
+  let includeParent = $state(false);
+  let parentTweet = $state<Tweet | null>(null);
+  let parentLoading = $state(false);
+  let parentError = $state('');
+  let parentRequest = 0;
   let verificationChoice = $state<VerificationChoice>('auto');
   let affiliateChoice = $state<AffiliateChoice>('auto');
   let customAffiliateInput = $state('');
@@ -67,6 +72,8 @@
   const quoteMedia = $derived(quote?.media.all[0] ?? null);
   const squareAvatar = $derived(tweet ? resolveSquareAvatar(tweet.author, verificationChoice) : false);
   const mediaItems = $derived(tweet?.media.all.slice(0, 4) ?? []);
+  const parentMedia = $derived(parentTweet?.media.all[0] ?? null);
+  const parentTextTokens = $derived(parentTweet ? tokenizeTweetText(parentTweet.text) : []);
   const linkCard = $derived(tweet?.linkCard ?? null);
   const cardImageWide = $derived(
     Boolean(
@@ -163,6 +170,38 @@
     };
   });
 
+  $effect(() => {
+    const parentId = tweet?.replyToId ?? null;
+
+    if (!includeParent || !parentId) {
+      parentRequest += 1;
+      parentTweet = null;
+      parentLoading = false;
+      parentError = '';
+      return;
+    }
+
+    if (parentTweet?.id === parentId) return;
+
+    const request = ++parentRequest;
+    parentLoading = true;
+    parentError = '';
+
+    void loadTweet(parentId)
+      .then((loaded) => {
+        if (request === parentRequest) parentTweet = loaded;
+      })
+      .catch((caught) => {
+        if (request !== parentRequest) return;
+        parentTweet = null;
+        parentError =
+          caught instanceof Error ? caught.message : 'Could not load the parent tweet.';
+      })
+      .finally(() => {
+        if (request === parentRequest) parentLoading = false;
+      });
+  });
+
   onMount(() => {
     customAffiliateRecent = listCachedAffiliates();
   });
@@ -182,6 +221,10 @@
       tweet = await loadTweet(input);
       showQuote = true;
       showLinkCard = true;
+      includeParent = false;
+      parentTweet = null;
+      parentLoading = false;
+      parentError = '';
     } catch (caught) {
       tweet = null;
       error = caught instanceof Error ? caught.message : 'Something went wrong.';
@@ -197,6 +240,10 @@
     exportError = '';
     showQuote = true;
     showLinkCard = true;
+    includeParent = false;
+    parentTweet = null;
+    parentLoading = false;
+    parentError = '';
     verificationChoice = 'auto';
     affiliateChoice = 'auto';
     customAffiliateInput = '';
@@ -376,6 +423,75 @@
             style="background:{theme.surface}; color:{theme.text}; border:1px solid {theme.border}; box-shadow:0 24px 60px -24px rgba(0,0,0,0.6);"
           >
             <div class="p-7">
+              {#if includeParent && (parentLoading || parentTweet || parentError)}
+                <div class="flex gap-3">
+                  <div class="flex flex-col items-center">
+                    {#if parentTweet?.author.avatarUrl}
+                      <img
+                        src={inlineMediaSrc(parentTweet.author.avatarUrl)}
+                        alt=""
+                        class="h-12 w-12 object-cover"
+                        class:rounded-md={parentTweet.author.squareAvatar}
+                        class:rounded-full={!parentTweet.author.squareAvatar}
+                        style="border:1px solid {theme.border};"
+                      />
+                    {:else}
+                      <div
+                        class="h-12 w-12 rounded-full"
+                        style="background:{theme.surfaceMuted}; border:1px solid {theme.border};"
+                      ></div>
+                    {/if}
+                    <div class="mt-1 w-px flex-1" style="background:{theme.border};"></div>
+                  </div>
+
+                  <div class="min-w-0 flex-1 pb-4">
+                    {#if parentLoading}
+                      <p
+                        class="flex items-center gap-1.5 text-[13px]"
+                        style="color:{theme.textMuted};"
+                      >
+                        <Spinner size={13} />
+                        Loading parent tweet…
+                      </p>
+                    {:else if parentError}
+                      <p class="text-[13px]" style="color:#f4212e;">{parentError}</p>
+                    {:else if parentTweet}
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span
+                          class="truncate text-[14px] font-bold"
+                          style="color:{theme.text};"
+                        >
+                          {parentTweet.author.name}
+                        </span>
+                        <AuthorBadges author={parentTweet.author} size={13} />
+                        <span class="truncate text-[12px]" style="color:{theme.textMuted};">
+                          @{parentTweet.author.screenName}
+                        </span>
+                        <span class="text-[12px]" style="color:{theme.textMuted};">
+                          · {formatTimestamp(parentTweet.createdAtTimestamp)}
+                        </span>
+                      </div>
+
+                      <p
+                        class="mt-1 line-clamp-5 text-[14px] leading-snug break-words whitespace-pre-wrap"
+                        style="color:{theme.text};"
+                      >
+                        {#each parentTextTokens as token, index (index)}{#if token.type === 'text'}{token.value}{:else}<span style="color:#1d9bf0;">{token.value}</span>{/if}{/each}
+                      </p>
+
+                      {#if parentMedia && mediaSource(parentMedia)}
+                        <img
+                          src={inlineMediaSrc(mediaSource(parentMedia))}
+                          alt={mediaAlt(parentMedia)}
+                          class="mt-2 max-h-48 w-full rounded-xl object-cover"
+                          style="border:1px solid {theme.border};"
+                        />
+                      {/if}
+                    {/if}
+                  </div>
+                </div>
+              {/if}
+
               <div class="flex items-start gap-3">
                 <img
                   src={inlineMediaSrc(tweet.author.avatarUrl)}
@@ -416,8 +532,17 @@
                 </svg>
               </div>
 
+              {#if tweet.replyToHandle}
+                <p class="mt-4 text-[13px]" style="color:{theme.textMuted};">
+                  Replying to
+                  <span style="color:#1d9bf0;">@{tweet.replyToHandle}</span>
+                </p>
+              {/if}
+
               <p
-                class="mt-4 text-[19px] leading-[1.45] break-words whitespace-pre-wrap"
+                class="text-[19px] leading-[1.45] break-words whitespace-pre-wrap"
+                class:mt-2={Boolean(tweet.replyToHandle)}
+                class:mt-4={!tweet.replyToHandle}
                 style="color:{theme.text};"
               >{#each textTokens as token, index (index)}{#if token.type === 'text'}{token.value}{:else}<span style="color:#1d9bf0;">{token.value}</span>{/if}{/each}</p>
 
@@ -611,6 +736,38 @@
       </div>
 
       <aside class="space-y-4" aria-label="Export options and badge overrides">
+        <div class="card space-y-3 p-5">
+          <div>
+            <p class="label">Thread context</p>
+            <p class="mt-2 text-xs leading-relaxed text-mist-500">
+              Show the tweet this reply is responding to above the reply.
+            </p>
+          </div>
+          <label class="flex cursor-pointer items-center justify-between gap-3 text-xs text-mist-300">
+            <span>Include parent tweet</span>
+            <input
+              type="checkbox"
+              bind:checked={includeParent}
+              class="h-4 w-4 accent-brand-500"
+              disabled={!tweet.replyToId}
+            />
+          </label>
+          {#if !tweet.replyToId}
+            <p class="text-[11px] text-mist-500">This tweet is not a reply.</p>
+          {:else if parentLoading}
+            <p class="flex items-center gap-1.5 text-[11px] text-mist-400">
+              <Spinner size={12} />
+              Loading parent tweet…
+            </p>
+          {:else if parentError}
+            <p class="text-[11px] leading-relaxed text-red-400">{parentError}</p>
+          {:else if parentTweet}
+            <p class="text-[11px] text-mist-400">
+              Parent: <span class="text-mist-200">@{parentTweet.author.screenName}</span>
+            </p>
+          {/if}
+        </div>
+
         <div class="card space-y-3 p-5">
           <div>
             <p class="label">Link preview</p>
