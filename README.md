@@ -1,9 +1,10 @@
 # Sedara
 
 **Download and remix media from X.** Sedara is an open-source SvelteKit app that reads public
-tweet and profile metadata from [FxTwitter](https://github.com/FxEmbed/FxEmbed), then streams
-original files through a narrow, host-allowlisted proxy. No X API keys. No server bill by default.
-No file ever stored.
+tweet and profile metadata from [FxTwitter](https://github.com/FxEmbed/FxEmbed), with
+[VxTwitter](https://github.com/dylanpdx/BetterTwitFix) as an automatic tweet fallback, then
+streams original files through a narrow, host-allowlisted proxy. No X API keys. No server bill by
+default. No file ever stored.
 
 **Repository:** [github.com/M5Devs/Sedara](https://github.com/M5Devs/Sedara)
 
@@ -20,7 +21,7 @@ No file ever stored.
 | --- | --- | --- |
 | **Photo Downloader** | Every attached photo at `?name=orig`, with alt-text display/copy and optional ZIP download | Server proxy + browser |
 | **Batch Downloader** | Up to 10 tweets queued at once, individual media downloads, and one client-side ZIP | Server proxy + browser |
-| **Video Downloader** | All `video/mp4` variants from FxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback), plus in-browser WAV audio extraction | Server proxy + browser |
+| **Video Downloader** | All `video/mp4` variants from FxTwitter or VxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback), plus in-browser WAV audio extraction | Server proxy + browser |
 | **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with gifenc | Server + browser |
 | **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
 | **Thread Unroller** | Walks `replying_to_status` backwards from the last tweet (20 max), then exports Markdown, text, or print-to-PDF | Server + browser |
@@ -39,7 +40,7 @@ No file ever stored.
 Browser ──► SvelteKit routes (Cloudflare Workers or Node)
               │
               ├─ /api/tweet, /api/profile, /api/thread ──► api.fxtwitter.com   (metadata only)
-              │
+              │                                      └──► api.vxtwitter.com   (tweet fallback)
               └─ /api/download, /api/media ──► pbs.twimg.com
                                               video.twimg.com      (streamed bytes)
 
@@ -155,6 +156,9 @@ of one upload.
 | `GET /api/download` | `url` | Streams media with `Content-Disposition: attachment` |
 | `GET /api/media` | `url` | Same stream with `Content-Disposition: inline` (previews, canvas, GIF conversion) |
 
+Tweet lookups use FxTwitter first. If it returns 404 or fails, Sedara retries the same tweet
+through VxTwitter and normalizes the response into the same model.
+
 Add `sizes=1` to `/api/tweet` to include exact MP4 file sizes. Sedara issues parallel `HEAD`
 requests to `video.twimg.com` with a 2.5-second timeout; if a request fails or omits
 `Content-Length`, the size falls back to `bitrate × duration / 8` and is marked estimated
@@ -197,7 +201,9 @@ X stores GIFs as silent MP4 loops. Sedara offers two buttons:
 - **FxTwitter username lookups are currently limited.** Profile requests by `@handle` may return
   “User not found” upstream. Sedara therefore also accepts `id:783214`, bare numeric user IDs, and
   tweet URLs (it reads the author ID from the tweet). The UI explains this in the error message.
-- FxTwitter rate limits apply on top of Sedara's own limits.
+- FxTwitter rate limits apply on top of Sedara's own limits. If FxTwitter fails or returns 404,
+  tweet metadata automatically falls back to VxTwitter; both sources can still be blocked by X
+  for deleted, protected, or age-restricted (18+) posts.
 - Media can disappear from X's CDN at any time; the proxy then returns a 404.
 - The in-memory rate limiter is per instance, not global.
 - `.gif` conversion runs in the browser and is limited by device memory for very long clips.

@@ -1,10 +1,13 @@
 import type { Profile, Thread, Tweet } from '#lib/types';
 import type { FxResponse } from './fx-types';
 import { normalizeProfile, normalizeTweet } from './normalize';
+import { fetchVxTweet, VxTwitterError } from './vx';
 
 const FX_BASE = 'https://api.fxtwitter.com';
 const USER_AGENT = 'Sedara/0.1 (open-source, AGPL-3.0)';
 const REQUEST_TIMEOUT_MS = 9_000;
+const LOOKUP_FAILED_MESSAGE =
+  'That tweet could not be loaded from FxTwitter or VxTwitter. It may have been deleted, protected, or age-restricted (18+); X blocks these posts from logged-out access.';
 
 export type ProfileRef = { kind: 'id'; id: string } | { kind: 'handle'; handle: string };
 
@@ -71,12 +74,26 @@ export async function fetchTweet(id: string): Promise<Tweet> {
     throw new FxTwitterError('Tweet IDs must be numeric.', 400);
   }
 
-  const payload = await request(`/status/${id}`);
-  if (!payload.tweet) {
-    throw new FxTwitterError('That tweet could not be found.', 404);
+  let fxError: FxTwitterError;
+
+  try {
+    const payload = await request(`/status/${id}`);
+    if (payload.tweet) return normalizeTweet(payload.tweet);
+    fxError = new FxTwitterError('That tweet could not be found.', 404);
+  } catch (error) {
+    fxError =
+      error instanceof FxTwitterError
+        ? error
+        : new FxTwitterError('FxTwitter lookup failed.', 502);
   }
 
-  return normalizeTweet(payload.tweet);
+  try {
+    return await fetchVxTweet(id);
+  } catch (error) {
+    const vxStatus = error instanceof VxTwitterError ? error.status : 502;
+    const status = fxError.status === 404 || vxStatus === 404 ? 404 : 502;
+    throw new FxTwitterError(LOOKUP_FAILED_MESSAGE, status);
+  }
 }
 
 export const MAX_THREAD_TWEETS = 20;
