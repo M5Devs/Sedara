@@ -136,7 +136,9 @@ export function normalizeVxTweet(raw: VxRawTweet, depth = 0): Tweet {
   const replyToId = raw.replyingToID ? String(raw.replyingToID) : null;
 
   return {
+    platform: 'x',
     id,
+    uri: null,
     url: raw.tweetURL ?? (screenName && id ? `https://x.com/${screenName}/status/${id}` : ''),
     text: raw.text ?? '',
     createdAt: raw.date ?? null,

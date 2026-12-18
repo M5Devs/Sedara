@@ -5,7 +5,7 @@
  * - CJK, emoji and everything else weigh 2
  * - a full emoji sequence (ZWJ, skin tone, flag, keycap) counts as 2
  */
-export const COUNT_LIMITS = [280, 25_000] as const;
+export const COUNT_LIMITS = [280, 300, 25_000] as const;
 export type CountLimit = (typeof COUNT_LIMITS)[number];
 
 const URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;

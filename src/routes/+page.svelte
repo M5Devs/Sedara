@@ -17,21 +17,21 @@
     {
       icon: 'lock' as const,
       title: 'No API keys',
-      body: 'Metadata comes from the public FxTwitter API. No X developer account, no OAuth dance, no quotas to babysit.'
+      body: 'Metadata comes from FxTwitter and the public Bluesky API. No X developer account, no Bluesky login, no OAuth dance.'
     },
     {
       icon: 'shield' as const,
       title: 'Narrow by design',
-      body: 'The proxy only reaches pbs.twimg.com and video.twimg.com, refuses redirects, and pipes bytes straight through.'
+      body: 'The proxy only reaches official X and Bluesky media hosts, validates every redirect, and pipes bytes straight through.'
     }
   ];
 </script>
 
 <svelte:head>
-  <title>Sedara — download and remix X media</title>
+  <title>Sedara — download and remix X & Bluesky media</title>
   <meta
     name="description"
-    content="Open-source toolkit for X: original photos, every video quality, true GIFs, full-size avatars, thread unrolling, tweet screenshots, affiliate badges, link cleaning, metadata stripping, character counting and Unicode fonts."
+    content="Open-source toolkit for X and Bluesky: original photos, every video quality, true GIFs, full-size avatars, profile media grids, batch downloads, post screenshots, affiliate badges, link cleaning, metadata stripping, character counting and Unicode fonts."
   />
 </svelte:head>
 
@@ -53,12 +53,12 @@
     </a>
 
     <h1 class="text-4xl leading-[1.06] font-bold tracking-tight text-white sm:text-6xl">
-      Everything you need to <span class="gradient-text">grab it from X</span>.
+      Everything you need to <span class="gradient-text">grab it from X & Bluesky</span>.
     </h1>
 
     <p class="max-w-2xl text-base leading-relaxed text-mist-300 sm:text-lg">
-      Original photos, every video quality, true GIFs, full-size avatars, thread exports, tweet
-      screenshots and privacy tools. No X API keys, no server bill, and no file ever stored.
+      Original photos, every video quality, true GIFs, full-size avatars, profile media grids, batch
+      downloads, post screenshots and privacy tools. No X or Bluesky API keys, no server bill, and no file ever stored.
     </p>
 
     <div class="flex flex-wrap gap-3">
@@ -66,7 +66,7 @@
         Start with photos
         <Icon name="arrow" size={16} />
       </a>
-      <a class="btn btn-secondary" href="/tweet-to-image">Make a tweet image</a>
+      <a class="btn btn-secondary" href="/tweet-to-image">Make a post image</a>
     </div>
 
     <dl class="grid max-w-lg grid-cols-3 gap-4 pt-4">
@@ -150,8 +150,8 @@
     <div class="max-w-2xl space-y-1">
       <h2 class="text-xl font-bold text-white">How it works</h2>
       <p class="text-sm leading-relaxed text-mist-400">
-        Paste a tweet or profile URL → Sedara asks FxTwitter for metadata → you pick a file → the
-        streaming proxy sends it straight to your device.
+        Paste an X or Bluesky post/profile URL → Sedara asks FxTwitter or the public Bluesky API for
+        metadata → you pick a file → the streaming proxy sends it straight to your device.
       </p>
     </div>
     <div class="flex items-center gap-2 text-xs text-mist-500">

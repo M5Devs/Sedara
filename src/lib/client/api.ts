@@ -1,4 +1,4 @@
-import type { Profile, Thread, Tweet } from '#lib/types';
+import type { BskyMediaPage, Profile, Thread, Tweet } from '#lib/types';
 
 async function getJson<T>(path: string): Promise<T> {
   let response: Response;
@@ -52,4 +52,10 @@ export async function loadThread(input: string): Promise<Thread> {
 export async function loadProfile(input: string): Promise<Profile> {
   const data = await getJson<{ profile: Profile }>(`/api/profile?handle=${encodeURIComponent(input)}`);
   return data.profile;
+}
+
+export async function loadBskyMedia(actor: string, cursor?: string | null): Promise<BskyMediaPage> {
+  const params = new URLSearchParams({ actor });
+  if (cursor) params.set('cursor', cursor);
+  return getJson<BskyMediaPage>(`/api/bsky-media?${params.toString()}`);
 }

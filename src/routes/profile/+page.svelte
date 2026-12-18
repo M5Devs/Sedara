@@ -36,7 +36,7 @@
     profile
       ? buildFilename(
           ['sedara', profile.user.screenName || profile.user.id, 'avatar'],
-          extensionFromUrl(profile.avatar.full, 'jpg')
+          extensionFromUrl(profile.avatar.full, profile.platform === 'bluesky' ? 'webp' : 'jpg')
         )
       : 'avatar.jpg'
   );
@@ -44,8 +44,8 @@
   const bannerFilename = $derived(
     profile
       ? buildFilename(
-          ['sedara', profile.user.screenName || profile.user.id, 'banner-1500x500'],
-          extensionFromUrl(profile.banner?.full ?? '', 'jpg')
+          ['sedara', profile.user.screenName || profile.user.id, profile.platform === 'bluesky' ? 'banner' : 'banner-1500x500'],
+          extensionFromUrl(profile.banner?.full ?? '', profile.platform === 'bluesky' ? 'webp' : 'jpg')
         )
       : 'banner.jpg'
   );
@@ -53,12 +53,12 @@
 
 <svelte:head>
   <title>Avatar & Banner Downloader · Sedara</title>
-  <meta name="description" content="Download full-size X avatars and 1500x500 profile banners." />
+  <meta name="description" content="Download full-size X and Bluesky avatars and profile banners." />
 </svelte:head>
 
 <ToolHeader
   title="Avatar & Banner"
-  description="X serves avatars with size suffixes such as _normal and _200x200. Sedara strips them to reach the full upload, and asks the banner endpoint for the 1500×500 crop."
+  description="Download full-size avatars and banners from X and Bluesky. For X, Sedara strips size suffixes such as _normal and _200x200; for Bluesky it uses the CDN's original avatar and banner URLs."
   icon="user"
   eyebrow="Media"
 />
@@ -70,8 +70,8 @@
       onsubmit={run}
       {loading}
       submitLabel="Get profile"
-      examples={['id:783214', 'https://x.com/SpaceX/status/1732824684683784516', '@X']}
-      hint="Handles, profile URLs, tweet URLs and numeric user IDs all work. Paste a tweet URL if a username lookup fails."
+      examples={['id:783214', 'https://x.com/SpaceX/status/1732824684683784516', '@bsky.app']}
+      hint="X handles, profile URLs, tweet URLs and numeric user IDs work. Bluesky @handles, DIDs and bsky.app profile/post URLs work too."
     />
   </div>
 
@@ -116,7 +116,7 @@
       <section class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-ink-700/70 px-4 py-3">
           <h2 class="text-sm font-semibold text-white">Profile banner</h2>
-          <span class="badge-brand">1500×500</span>
+          <span class="badge-brand">{profile.platform === 'bluesky' ? 'Original' : '1500×500'}</span>
         </div>
 
         {#if profile.banner}
@@ -154,21 +154,31 @@
             <AuthorBadges author={profile.user} size={16} />
           </div>
           <p class="text-sm text-mist-500">@{profile.user.screenName}</p>
+          <span class="mt-1 inline-flex items-center rounded-md border border-ink-700 px-1.5 py-0.5 text-[10px] font-semibold text-mist-400">
+            {profile.platform === 'bluesky' ? 'Bluesky' : 'X'}
+          </span>
         </div>
-        <a
-          class="btn btn-secondary btn-sm"
-          href={profile.user.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open profile
-        </a>
+        <div class="flex flex-wrap gap-2">
+          {#if profile.platform === 'bluesky'}
+            <a class="btn btn-secondary btn-sm" href="/bsky-media?actor={encodeURIComponent(profile.user.screenName || profile.user.id)}">
+              Media grid
+            </a>
+          {/if}
+          <a
+            class="btn btn-secondary btn-sm"
+            href={profile.user.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open profile
+          </a>
+        </div>
       </div>
 
       <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div class="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
-          <dt class="label">User ID</dt>
-          <dd class="mt-1 font-mono text-sm text-white">{profile.user.id || '—'}</dd>
+          <dt class="label">{profile.platform === 'bluesky' ? 'DID' : 'User ID'}</dt>
+          <dd class="mt-1 font-mono text-sm break-all text-white">{profile.user.id || '—'}</dd>
         </div>
         <div class="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
           <dt class="label">Followers</dt>
@@ -183,6 +193,21 @@
           <dd class="mt-1 text-sm text-white">{formatCount(profile.user.tweets)}</dd>
         </div>
       </dl>
+
+      {#if profile.user.description}
+        <p class="mt-4 text-sm leading-relaxed whitespace-pre-wrap text-mist-300">
+          {profile.user.description}
+        </p>
+      {/if}
+
+      {#if profile.user.joined}
+        <p class="mt-3 text-xs text-mist-500">
+          Joined {new Date(profile.user.joined).toLocaleDateString('en', {
+            dateStyle: 'medium',
+            timeZone: 'UTC'
+          })}
+        </p>
+      {/if}
     </section>
   {/if}
 </div>

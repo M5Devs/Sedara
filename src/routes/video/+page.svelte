@@ -157,12 +157,12 @@
 
 <svelte:head>
   <title>Video Downloader · Sedara</title>
-  <meta name="description" content="List and download every MP4 quality variant from an X video." />
+  <meta name="description" content="List and download every MP4 quality variant from an X or Bluesky video." />
 </svelte:head>
 
 <ToolHeader
   title="Video Downloader"
-  description="Every MP4 variant FxTwitter exposes, sorted by bitrate with the resolution parsed from the CDN path and the file size fetched via HEAD (estimated when the CDN omits it). Pick the quality you need — each download streams straight from video.twimg.com through the proxy. You can also extract the audio track to WAV entirely in your browser."
+  description="Every MP4 variant from X or Bluesky, sorted by bitrate with the resolution parsed from the media metadata and file sizes fetched or read from the post. Pick the quality you need — each download streams through the proxy. You can also extract the audio track to WAV entirely in your browser."
   icon="video"
   eyebrow="Media"
 />
@@ -174,8 +174,8 @@
       onsubmit={run}
       {loading}
       submitLabel="Get videos"
-      examples={['https://x.com/SpaceX/status/1732824684683784516']}
-      hint="HLS playlists are ignored; only direct video/mp4 variants are listed."
+      examples={['https://x.com/SpaceX/status/1732824684683784516', 'https://bsky.app/profile/bsky.app/post/3n4pwhcnzok2b']}
+      hint="X HLS playlists are ignored; only direct video/mp4 variants are listed. Bluesky videos resolve to the author's PDS blob."
     />
   </div>
 

@@ -198,7 +198,9 @@ export function normalizeAuthor(raw: FxRawAuthor | undefined): TweetAuthor {
 
 export function normalizeTweet(raw: FxRawTweet): Tweet {
   return {
+    platform: 'x',
     id: raw.id ?? '',
+    uri: null,
     url: raw.url ?? '',
     text: cleanTweetText(raw),
     createdAt: raw.created_at ?? null,
@@ -228,6 +230,7 @@ export function normalizeProfile(raw: FxRawAuthor): Profile {
   const banner = toFullBannerUrl(raw.banner_url);
 
   return {
+    platform: 'x',
     user,
     avatar: {
       thumbnail: raw.avatar_url ?? '',

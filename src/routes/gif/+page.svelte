@@ -23,7 +23,9 @@
   let convertError = $state('');
   let controller: AbortController | null = null;
 
-  const gifs = $derived(tweet?.media.gifs ?? []);
+  const gifs = $derived(
+    tweet?.platform === 'bluesky' ? tweet.media.videos : (tweet?.media.gifs ?? [])
+  );
 
   async function run() {
     loading = true;
@@ -90,12 +92,12 @@
 
 <svelte:head>
   <title>GIF Downloader · Sedara</title>
-  <meta name="description" content="Download X GIFs as MP4 loops or convert them to true .gif files in your browser." />
+  <meta name="description" content="Download X GIFs and Bluesky videos as MP4 loops, or convert them to true .gif files in your browser." />
 </svelte:head>
 
 <ToolHeader
   title="GIF Downloader"
-  description="X stores GIFs as silent MP4 loops. Grab the MP4 instantly, or convert it to a real .gif with the lightweight gifenc encoder — entirely in your browser, with no upload, no WASM, and no server-side ffmpeg."
+  description="X stores GIFs as silent MP4 loops, and Bluesky posts can carry MP4 video. Grab the MP4 instantly, or convert it to a real .gif with the lightweight gifenc encoder — entirely in your browser, with no upload, no WASM, and no server-side ffmpeg."
   icon="gif"
   eyebrow="Media"
 />
@@ -107,8 +109,8 @@
       onsubmit={run}
       {loading}
       submitLabel="Get GIFs"
-      examples={['https://x.com/SpaceX/status/1732824684683784516']}
-      hint="The MP4 is streamed through /api/download. Conversion runs locally and downloads the result."
+      examples={['https://x.com/SpaceX/status/1732824684683784516', 'https://bsky.app/profile/bsky.app/post/3n4pwhcnzok2b']}
+      hint="X GIFs and Bluesky videos both work. The MP4 is streamed through /api/download; conversion runs locally."
     />
   </div>
 
@@ -130,7 +132,7 @@
     {#if gifs.length === 0}
       <Alert
         type="info"
-        message="This tweet has no GIFs. Animated GIFs appear here; regular videos live in the Video downloader."
+        message="This post has no GIFs or videos. X GIFs and Bluesky videos appear here; regular X videos live in the Video downloader."
       />
     {:else}
       <div class="grid gap-4 lg:grid-cols-2">
@@ -150,17 +152,17 @@
                 ></video>
               {/if}
               <span class="absolute right-2 bottom-2 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white">
-                {formatDuration(gif.duration)} · loop
+                {#if gif.duration}{formatDuration(gif.duration)} · {/if}{tweet.platform === 'bluesky' ? 'video' : 'loop'}
               </span>
             </div>
 
             <div class="space-y-4 p-4">
               <div class="flex flex-wrap items-center gap-2 text-xs text-mist-400">
-                <span class="chip">GIF {index + 1}</span>
+                <span class="chip">{tweet.platform === 'bluesky' ? 'Video' : 'GIF'} {index + 1}</span>
                 {#if gif.width && gif.height}
                   <span class="chip">{gif.width}×{gif.height}</span>
                 {/if}
-                <span class="chip">.mp4 loop</span>
+                <span class="chip">{tweet.platform === 'bluesky' ? '.mp4' : '.mp4 loop'}</span>
               </div>
 
               <div class="flex flex-wrap gap-2">
@@ -202,7 +204,7 @@
       <Alert
         type="info"
         title="About .GIF conversion"
-        message="Conversion runs entirely in your browser with gifenc (~9 KB) — no WASM and no CDN downloads. Frames are sampled at 15 fps and capped at 480px wide, so files stay fast and shareable."
+        message="Conversion runs entirely in your browser with gifenc (~9 KB) — no WASM and no CDN downloads. Frames are sampled at 15 fps and capped at 480px wide, so files stay fast and shareable. Bluesky videos are converted the same way."
       />
     {/if}
   {/if}

@@ -13,7 +13,14 @@ export function inlineMediaSrc(mediaUrl: string | null | undefined): string {
   return `/api/media?url=${encodeURIComponent(mediaUrl)}`;
 }
 
-const PROXYABLE_MEDIA_HOSTS = new Set(['pbs.twimg.com', 'video.twimg.com']);
+const PROXYABLE_MEDIA_HOSTS = new Set([
+  'pbs.twimg.com',
+  'video.twimg.com',
+  'cdn.bsky.app',
+  'video.bsky.app',
+  'video.cdn.bsky.app',
+  'bsky.social'
+]);
 
 /**
  * Affiliate badges use the attachment proxy because it is the most reliable path
@@ -41,7 +48,10 @@ export function isProxyableMediaUrl(mediaUrl: string | null | undefined): boolea
   if (!mediaUrl) return false;
   try {
     const url = new URL(mediaUrl);
-    return url.protocol === 'https:' && PROXYABLE_MEDIA_HOSTS.has(url.hostname);
+    return (
+      url.protocol === 'https:' &&
+      (PROXYABLE_MEDIA_HOSTS.has(url.hostname) || url.hostname.endsWith('.host.bsky.network'))
+    );
   } catch {
     return false;
   }

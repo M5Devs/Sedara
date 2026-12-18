@@ -23,6 +23,7 @@ export type IconName =
   | 'thread'
   | 'link'
   | 'badge'
+  | 'butterfly'
   | 'github';
 
 export type ToolGroup = 'media' | 'content' | 'privacy' | 'optional';
@@ -53,17 +54,27 @@ export const tools: Tool[] = [
     title: 'Photo Downloader',
     short: 'Photos in original resolution',
     description:
-      'Pull every photo from a tweet and force ?name=orig so you get the untouched, original-resolution file.',
+      'Pull every photo from an X or Bluesky post. X URLs are forced to ?name=orig; Bluesky uses feed_fullsize.',
     icon: 'photo',
+    group: 'media'
+  },
+  {
+    slug: 'bsky-media',
+    href: '/bsky-media',
+    title: 'Bluesky Media Grid',
+    short: 'A profile’s photos and videos',
+    description:
+      'Browse every photo and video on a Bluesky profile, download originals individually, or pack all photos into one ZIP.',
+    icon: 'butterfly',
     group: 'media'
   },
   {
     slug: 'batch',
     href: '/batch',
     title: 'Batch Downloader',
-    short: 'Up to 10 tweets at once',
+    short: 'Up to 10 posts at once',
     description:
-      'Paste up to 10 tweet URLs, preview their media, and download files individually or as one client-side ZIP.',
+      'Paste up to 10 X or Bluesky post URLs, preview their media, and download files individually or as one client-side ZIP.',
     icon: 'layers',
     group: 'media'
   },
@@ -73,7 +84,7 @@ export const tools: Tool[] = [
     title: 'Video Downloader',
     short: 'Every MP4 quality variant',
     description:
-      'List all MP4 variants from a tweet, sorted by bitrate with parsed resolutions, and stream the one you want.',
+      'List every MP4 variant from X or Bluesky, sorted by bitrate with parsed resolutions, and stream the one you want.',
     icon: 'video',
     group: 'media'
   },
@@ -83,7 +94,7 @@ export const tools: Tool[] = [
     title: 'GIF Downloader',
     short: 'MP4 loop or true .gif',
     description:
-      'Grab the MP4 loop X uses for GIFs, or convert it to a real .gif in your browser with gifenc.',
+      'Grab the MP4 loop X uses for GIFs or a Bluesky video, then convert it to a real .gif in your browser.',
     icon: 'gif',
     group: 'media'
   },
@@ -93,7 +104,7 @@ export const tools: Tool[] = [
     title: 'Avatar & Banner',
     short: 'Full-HD profile images',
     description:
-      'Strip _normal and size suffixes to get the full-size avatar, plus the 1500x500 profile banner.',
+      'Get full-size X and Bluesky avatars and banners. X size suffixes are stripped automatically.',
     icon: 'user',
     group: 'media'
   },
@@ -103,7 +114,7 @@ export const tools: Tool[] = [
     title: 'Tweet to Image',
     short: 'Screenshot-style tweet cards',
     description:
-      'Render a tweet as a crisp PNG with light, dark or dim themes and gradient backdrops. Runs entirely in your browser.',
+      'Render an X or Bluesky post as a crisp PNG with light, dark or dim themes and gradient backdrops. Runs entirely in your browser.',
     icon: 'image',
     group: 'content',
     clientOnly: true
@@ -135,7 +146,7 @@ export const tools: Tool[] = [
     title: 'Character Counter',
     short: 'X-weighted counting',
     description:
-      'Count the way X counts: every URL is 23 characters, CJK and emoji weigh double, with 280 and 25,000 limits.',
+      'Count the way X and Bluesky count: every URL is 23 characters, with 280, 300 and 25,000 limits.',
     icon: 'sparkles',
     group: 'content',
     clientOnly: true
@@ -146,7 +157,7 @@ export const tools: Tool[] = [
     title: 'ID Finder',
     short: 'User and tweet IDs',
     description:
-      'Extract numeric tweet and user IDs, account metadata and the creation time encoded in any snowflake ID.',
+      'Extract X snowflake IDs and Bluesky DIDs/record keys, plus account metadata and creation times.',
     icon: 'id',
     group: 'privacy'
   },

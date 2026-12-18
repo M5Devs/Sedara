@@ -61,7 +61,8 @@
           </a>
         </p>
         <p class="max-w-xl">
-          Not affiliated with X Corp. Metadata comes from FxTwitter; media is streamed through a
+          Not affiliated with X Corp. or Bluesky Social PBC. X metadata comes from FxTwitter and
+          VxTwitter; Bluesky metadata comes from the public API. Media is streamed through a
           host-allowlisted proxy.
         </p>
       </div>

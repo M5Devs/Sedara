@@ -44,9 +44,10 @@ function estimateBytes(duration: number | null, bitrate: number): number | null 
 /**
  * Adds exact file sizes to MP4 variants using parallel HEAD requests.
  *
- * Only `video.twimg.com` URLs are queried, and each request is capped at
- * 2.5 seconds. When a HEAD request fails or omits `Content-Length`, the size is
- * estimated from `bitrate * duration / 8` and flagged as approximate.
+ * Only allowlisted video hosts are queried, and each request is capped at
+ * 2.5 seconds. Existing exact sizes (for example a Bluesky blob's declared
+ * size) are preserved. When a HEAD request fails or omits `Content-Length`, the
+ * size is estimated from `bitrate * duration / 8` and flagged as approximate.
  */
 export async function withVariantSizes(tweet: Tweet): Promise<Tweet> {
   const videos = tweet.media.videos;
@@ -56,11 +57,9 @@ export async function withVariantSizes(tweet: Tweet): Promise<Tweet> {
 
   for (const video of videos) {
     for (const variant of video.variants) {
+      if (variant.sizeBytes !== null) continue;
       try {
-        const url = assertAllowedMediaUrl(variant.url);
-        if (url.hostname === 'video.twimg.com') {
-          targets.push({ variant, url });
-        }
+        targets.push({ variant, url: assertAllowedMediaUrl(variant.url) });
       } catch {
         // Ignore malformed or non-allowlisted variant URLs.
       }
@@ -73,6 +72,7 @@ export async function withVariantSizes(tweet: Tweet): Promise<Tweet> {
 
   for (const video of videos) {
     for (const variant of video.variants) {
+      if (variant.sizeBytes !== null) continue;
       const estimate = estimateBytes(video.duration, variant.bitrate);
       variant.sizeBytes = estimate;
       variant.sizeEstimated = estimate !== null;

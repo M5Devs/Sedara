@@ -3,8 +3,9 @@
   import { countState, type CountLimit } from '#lib/client/counter';
 
   const LIMIT_OPTIONS: Array<{ value: CountLimit; label: string }> = [
-    { value: 280, label: '280 · post' },
-    { value: 25_000, label: '25,000 · premium' }
+    { value: 280, label: '280 · X post' },
+    { value: 300, label: '300 · Bluesky post' },
+    { value: 25_000, label: '25,000 · X premium' }
   ];
 
   let text = $state('');
@@ -23,12 +24,12 @@
 
 <svelte:head>
   <title>Character Counter · Sedara</title>
-  <meta name="description" content="Count characters the way X counts them, including weighted emoji and 23-character URLs." />
+  <meta name="description" content="Count characters the way X and Bluesky count them, including weighted emoji and 23-character URLs." />
 </svelte:head>
 
 <ToolHeader
   title="Character Counter"
-  description="Count the way X counts. Every URL is 23 characters regardless of length, CJK characters and emoji weigh two, and emoji sequences count once. Switch between the 280-character post limit and the 25,000-character premium limit."
+  description="Count the way X and Bluesky count. Every URL is 23 characters regardless of length, CJK characters and emoji weigh two, and emoji sequences count once. Switch between the 280-character X limit, the 300-character Bluesky limit, and the 25,000-character X premium limit."
   icon="sparkles"
   eyebrow="Utilities"
   clientOnly

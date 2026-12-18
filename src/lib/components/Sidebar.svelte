@@ -42,7 +42,7 @@
     </span>
     <span class="min-w-0">
       <span class="block text-lg font-bold tracking-tight text-white">Sedara</span>
-      <span class="block text-[11px] font-medium tracking-wide text-mist-500">X media toolkit</span>
+      <span class="block text-[11px] font-medium tracking-wide text-mist-500">X & Bluesky toolkit</span>
     </span>
   </a>
 
@@ -102,7 +102,7 @@
         Zero server cost
       </div>
       <p class="mt-1 text-[11px] leading-relaxed text-mist-500">
-        Cloudflare Workers ready. No X API keys. Media is streamed, never buffered.
+        Cloudflare Workers ready. No X or Bluesky API keys. Media is streamed, never buffered.
       </p>
     </div>
     <div

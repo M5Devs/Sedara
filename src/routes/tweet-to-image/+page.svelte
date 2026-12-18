@@ -6,6 +6,7 @@
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import UrlForm from '#lib/components/UrlForm.svelte';
   import AuthorBadges from '#lib/components/AuthorBadges.svelte';
+  import PlatformLogo from '#lib/components/PlatformLogo.svelte';
   import { loadTweet } from '#lib/client/api';
   import {
     getCachedAffiliate,
@@ -300,13 +301,13 @@
 </script>
 
 <svelte:head>
-  <title>Tweet to Image · Sedara</title>
-  <meta name="description" content="Render a tweet as a crisp PNG with light, dark and dim themes." />
+  <title>Post to Image · Sedara</title>
+  <meta name="description" content="Render an X or Bluesky post as a crisp PNG with light, dark and dim themes." />
 </svelte:head>
 
 <ToolHeader
   title="Tweet to Image"
-  description="Turn a tweet into a share-ready PNG. Pick a theme and a gradient backdrop, then export at 2× resolution. Rendering happens entirely in your browser with html-to-image — the tweet never leaves your device."
+  description="Turn an X or Bluesky post into a share-ready PNG. Pick a theme and a gradient backdrop, then export at 2× resolution. Rendering happens entirely in your browser with html-to-image — the post never leaves your device."
   icon="image"
   eyebrow="Create"
   clientOnly
@@ -318,9 +319,9 @@
       bind:value={input}
       onsubmit={run}
       {loading}
-      submitLabel="Load tweet"
-      examples={['https://x.com/SpaceX/status/1732824684683784516']}
-      hint="Photos are loaded through the Sedara proxy so the canvas stays untainted."
+      submitLabel="Load post"
+      examples={['https://x.com/SpaceX/status/1732824684683784516', 'https://bsky.app/profile/bsky.app/post/3n2m24be4e223']}
+      hint="X and Bluesky posts both work. Photos are loaded through the Sedara proxy so the canvas stays untainted."
     />
   </div>
 
@@ -519,17 +520,12 @@
                     @{tweet.author.screenName}
                   </div>
                 </div>
-                <svg
-                  viewBox="0 0 24 24"
-                  class="mt-0.5 h-5 w-5 shrink-0"
-                  fill="currentColor"
-                  style="color:{theme.text};"
-                  aria-hidden="true"
+                <span
+                  class="mt-0.5 shrink-0"
+                  style="color:{tweet.platform === 'bluesky' ? '#1185fe' : theme.text};"
                 >
-                  <path
-                    d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-                  />
-                </svg>
+                  <PlatformLogo platform={tweet.platform} size={20} />
+                </span>
               </div>
 
               {#if tweet.replyToHandle}
@@ -772,8 +768,7 @@
           <div>
             <p class="label">Link preview</p>
             <p class="mt-2 text-xs leading-relaxed text-mist-500">
-              Show the X-style link card when FxTwitter returns one and the tweet has no photo or
-              video.
+              Show the link card when the source returns one and the post has no photo or video.
             </p>
           </div>
           <label class="flex cursor-pointer items-center justify-between gap-3 text-xs text-mist-300">
@@ -790,7 +785,7 @@
               Card: <span class="text-mist-200">{linkCard.domain}</span>
             </p>
           {:else}
-            <p class="text-[11px] text-mist-500">No external card on this tweet.</p>
+            <p class="text-[11px] text-mist-500">No external card on this post.</p>
           {/if}
         </div>
 
@@ -798,8 +793,8 @@
           <div>
             <p class="label">Badge overrides</p>
             <p class="mt-2 text-xs leading-relaxed text-mist-500">
-              FxTwitter exposes verification but usually omits affiliate badges. Auto follows the
-              API; overrides only affect this export.
+              X exposes verification but usually omits affiliate badges. Auto follows the API;
+              overrides only affect this export.
             </p>
           </div>
 

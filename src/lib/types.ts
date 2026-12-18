@@ -1,5 +1,7 @@
 export type VerificationType = 'blue' | 'gold' | 'gray';
 
+export type Platform = 'x' | 'bluesky';
+
 export type AuthorAffiliation = {
   url: string | null;
   badgeUrl: string | null;
@@ -45,6 +47,7 @@ export type MediaPhoto = {
   width: number | null;
   height: number | null;
   altText: string | null;
+  extension?: string;
 };
 
 export type MediaVariant = {
@@ -88,7 +91,9 @@ export type TweetLinkCard = {
 };
 
 export type Tweet = {
+  platform: Platform;
   id: string;
+  uri: string | null;
   url: string;
   text: string;
   createdAt: string | null;
@@ -112,6 +117,7 @@ export type Thread = {
 };
 
 export type Profile = {
+  platform: Platform;
   user: TweetAuthor;
   avatar: { thumbnail: string; full: string };
   banner: { full: string } | null;
@@ -131,6 +137,12 @@ export type AffiliateDirectory = {
   version: number;
   updated: string;
   affiliates: AffiliateDirectoryEntry[];
+};
+
+export type BskyMediaPage = {
+  profile: Profile;
+  posts: Tweet[];
+  cursor: string | null;
 };
 
 export type ApiError = { error: string };

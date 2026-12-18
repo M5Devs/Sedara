@@ -3,6 +3,7 @@
   import AuthorBadges from '#lib/components/AuthorBadges.svelte';
   import DownloadButton from '#lib/components/DownloadButton.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import PlatformLogo from '#lib/components/PlatformLogo.svelte';
   import Spinner from '#lib/components/Spinner.svelte';
   import ToolHeader from '#lib/components/ToolHeader.svelte';
   import { loadTweet } from '#lib/client/api';
@@ -44,10 +45,12 @@
   const readyCount = $derived(results.filter((result) => result.status === 'done').length);
 
   function parseUrls(value: string): string[] {
-    return value
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
+    return [...new Set(
+      value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    )];
   }
 
   function mediaUrl(item: MediaPhoto | MediaVideo): string {
@@ -59,7 +62,8 @@
   }
 
   function filenameFor(tweet: Tweet, item: MediaPhoto | MediaVideo, index: number): string {
-    const extension = item.kind === 'photo' ? extensionFromUrl(item.originalUrl, 'jpg') : 'mp4';
+    const extension =
+      item.kind === 'photo' ? (item.extension ?? extensionFromUrl(item.originalUrl, 'jpg')) : 'mp4';
     const tag = item.kind === 'photo' ? `photo-${index + 1}` : `${item.kind}-${index + 1}`;
     return buildFilename(['sedara', tweet.id, tag], extension);
   }
@@ -88,11 +92,11 @@
   async function runBatch() {
     const parsed = parseUrls(input);
     if (parsed.length === 0) {
-      error = 'Paste at least one tweet URL.';
+      error = 'Paste at least one X or Bluesky post URL.';
       return;
     }
     if (parsed.length > 10) {
-      error = 'Batch mode accepts up to 10 tweet URLs at a time.';
+      error = 'Batch mode accepts up to 10 post URLs at a time.';
       return;
     }
 
@@ -117,7 +121,7 @@
             ? {
                 ...result,
                 status: 'error',
-                error: caught instanceof Error ? caught.message : 'Could not load this tweet.'
+                error: caught instanceof Error ? caught.message : 'Could not load this post.'
               }
             : result
         );
@@ -159,12 +163,12 @@
 
 <svelte:head>
   <title>Batch Downloader · Sedara</title>
-  <meta name="description" content="Load up to 10 tweets and download all their media as one ZIP." />
+  <meta name="description" content="Load up to 10 X or Bluesky posts and download all their media as one ZIP." />
 </svelte:head>
 
 <ToolHeader
   title="Batch Downloader"
-  description="Paste up to 10 tweet URLs, fetch their media in a clean queue, preview every photo and video, then download files individually or pack the whole batch into one ZIP. Everything is fetched through the streaming proxy and zipped in your browser."
+  description="Paste up to 10 X or Bluesky post URLs, fetch their media in a clean queue, preview every photo and video, then download files individually or pack the whole batch into one ZIP. Everything is fetched through the streaming proxy and zipped in your browser."
   icon="layers"
   eyebrow="Media"
 />
@@ -172,18 +176,18 @@
 <div class="mt-8 space-y-6">
   <div class="card space-y-4 p-5 sm:p-6">
     <label class="block space-y-2">
-      <span class="label">Tweet URLs</span>
+      <span class="label">Post URLs</span>
       <textarea
         bind:value={input}
         class="textarea font-mono text-xs"
         rows="6"
-        placeholder={'https://x.com/user/status/1234567890\nhttps://x.com/user/status/0987654321'}
+        placeholder={'https://x.com/user/status/1234567890\nhttps://bsky.app/profile/bsky.app/post/3n2m24be4e223'}
       ></textarea>
     </label>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-xs text-mist-500">
-        {urls.length}/10 URLs · one per line · photos and video MP4s are supported
+        {urls.length}/10 URLs · one per line · X and Bluesky photos and videos are supported
       </p>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" onclick={runBatch} disabled={loading}>
@@ -206,7 +210,7 @@
     <div class="card flex flex-wrap items-center justify-between gap-3 p-4">
       <div>
         <p class="text-sm font-semibold text-white">
-          {readyCount}/{results.length} tweets ready · {allMedia.length} media item{allMedia.length === 1
+          {readyCount}/{results.length} posts ready · {allMedia.length} media item{allMedia.length === 1
             ? ''
             : 's'}
         </p>
@@ -248,7 +252,13 @@
               </a>
             </div>
             {#if result.tweet}
-              <span class="text-xs text-mist-500">{formatCount(result.tweet.stats.views)} views</span>
+              <span class="inline-flex items-center gap-1 text-xs text-mist-500">
+                <PlatformLogo platform={result.tweet.platform} size={11} />
+                {result.tweet.platform === 'bluesky' ? 'Bluesky' : 'X'}
+                {#if result.tweet.stats.views !== null}
+                  · {formatCount(result.tweet.stats.views)} views
+                {/if}
+              </span>
             {/if}
           </div>
 
@@ -283,7 +293,7 @@
             </div>
 
             {#if collectMedia(result.tweet).length === 0}
-              <p class="text-xs text-mist-500">No downloadable media in this tweet.</p>
+              <p class="text-xs text-mist-500">No downloadable media in this post.</p>
             {:else}
               <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {#each collectMedia(result.tweet) as media (media.filename)}

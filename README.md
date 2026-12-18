@@ -1,9 +1,10 @@
 # Sedara
 
-**Download and remix media from X.** Sedara is an open-source SvelteKit app that reads public
-tweet and profile metadata from [FxTwitter](https://github.com/FxEmbed/FxEmbed), with
-[VxTwitter](https://github.com/dylanpdx/BetterTwitFix) as an automatic tweet fallback, then
-streams original files through a narrow, host-allowlisted proxy. No X API keys. No server bill by
+**Download and remix media from X and Bluesky.** Sedara is an open-source SvelteKit app that
+reads public post and profile metadata from [FxTwitter](https://github.com/FxEmbed/FxEmbed), with
+[VxTwitter](https://github.com/dylanpdx/BetterTwitFix) as an automatic X fallback, and from the
+free unauthenticated [Bluesky public API](https://docs.bsky.app/), then streams original files
+through a narrow, host-allowlisted proxy. No X API keys. No Bluesky login. No server bill by
 default. No file ever stored.
 
 **Repository:** [github.com/M5Devs/Sedara](https://github.com/M5Devs/Sedara)
@@ -19,18 +20,19 @@ default. No file ever stored.
 
 | Tool | What it does | Runs |
 | --- | --- | --- |
-| **Photo Downloader** | Every attached photo at `?name=orig`, with alt-text display/copy and optional ZIP download | Server proxy + browser |
-| **Batch Downloader** | Up to 10 tweets queued at once, individual media downloads, and one client-side ZIP | Server proxy + browser |
-| **Video Downloader** | All `video/mp4` variants from FxTwitter or VxTwitter, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback), plus in-browser WAV audio extraction | Server proxy + browser |
-| **GIF Downloader** | Instant MP4 loop, or convert to a true `.gif` with gifenc | Server + browser |
-| **Avatar & Banner** | Strips `_normal` / `_200x200` suffixes for the full avatar, plus the 1500×500 banner | Server |
+| **Photo Downloader** | Every attached photo from X or Bluesky. X URLs use `?name=orig`; Bluesky uses `feed_fullsize`, with alt-text display/copy and optional ZIP download | Server proxy + browser |
+| **Batch Downloader** | Up to 10 mixed X and Bluesky post URLs queued at once, individual media downloads, and one client-side ZIP | Server proxy + browser |
+| **Video Downloader** | All `video/mp4` variants from X (FxTwitter/VxTwitter) or Bluesky, sorted by bitrate with parsed resolutions and file sizes (HEAD, with estimate fallback), plus in-browser WAV audio extraction | Server proxy + browser |
+| **GIF Downloader** | X GIF MP4 loops and Bluesky videos, with instant MP4 download or in-browser `.gif` conversion | Server + browser |
+| **Bluesky Media Grid** | Every photo and video on a Bluesky profile in a paginated square grid, with individual downloads and a client-side photo ZIP | Server + browser |
+| **Avatar & Banner** | Full-size X and Bluesky avatars and banners. X `_normal` / `_200x200` suffixes are stripped; Bluesky uses CDN originals | Server |
 | **Thread Unroller** | Walks `replying_to_status` backwards from the last tweet (20 max), then exports Markdown, text, or print-to-PDF | Server + browser |
 | **Link Cleaner** | Strips every query string and fragment, with copy buttons for `x.com`, `fxtwitter.com`, `fixupx.com`, and `vxtwitter.com` | Browser only |
 | **Metadata Stripper** | Redraws JPEG/PNG/WebP files through a canvas to remove EXIF, GPS, camera, and XMP metadata | Browser only |
-| **Tweet to Image** | PNG export with light / dim / dark themes, gradients, image-fit controls, expanded `t.co` URLs, X-style link preview cards, reply context with optional parent tweet, nested quote tweets, and cached custom affiliate badges | Browser only |
+| **Tweet to Image** | PNG export with light / dim / dark themes, gradients, image-fit controls, expanded `t.co` URLs, X-style link preview cards, reply context with optional parent post, nested quotes, a Bluesky butterfly logo for Bluesky posts, and cached custom affiliate badges | Browser only |
 | **Affiliate Directory** | Browse/search curated X affiliate badges and submit entries through a pre-filled GitHub issue | Browser + JSON API |
-| **Character Counter** | X weighting rules: URLs = 23 chars, CJK/emoji = 2, 280 or 25,000 limits | Browser only |
-| **ID Finder** | Numeric tweet/user IDs, account metadata, and decoded snowflake timestamps | Server |
+| **Character Counter** | X/Bluesky weighting rules: URLs = 23 chars, CJK/emoji = 2, 280, 300 or 25,000 limits | Browser only |
+| **ID Finder** | X numeric tweet/user IDs and decoded snowflakes, plus Bluesky DIDs, handles, record keys and AT URIs | Server |
 | **Font Generator** | 50 deduplicated Unicode alphabets across classic, boxed, effects and decorative categories, with filters and load-more | Browser only |
 | **Save to Drive** | Optional Google Drive upload with the `drive.file` scope | Browser + Google |
 
@@ -39,10 +41,15 @@ default. No file ever stored.
 ```
 Browser ──► SvelteKit routes (Cloudflare Workers or Node)
               │
-              ├─ /api/tweet, /api/profile, /api/thread ──► api.fxtwitter.com   (metadata only)
-              │                                      └──► api.vxtwitter.com   (tweet fallback)
+              ├─ /api/tweet, /api/profile, /api/thread ──► api.fxtwitter.com   (X metadata)
+              │                                      └──► api.vxtwitter.com   (X fallback)
+              ├─ /api/tweet, /api/profile, /api/bsky-media ──► public.api.bsky.app (Bluesky metadata)
+              │                                      └──► plc.directory / bsky.social (PDS lookup)
               └─ /api/download, /api/media ──► pbs.twimg.com
-                                              video.twimg.com      (streamed bytes)
+                                              video.twimg.com
+                                              cdn.bsky.app
+                                              video.bsky.app / video.cdn.bsky.app
+                                              *.host.bsky.network (PDS blobs)
 
 Browser ──► html-to-image / gifenc / fflate / Web Audio / Unicode maps   (no server round-trip)
 ```
@@ -52,8 +59,11 @@ Browser ──► html-to-image / gifenc / fflate / Web Audio / Unicode maps   (
   produces an equivalent self-hostable server with no code changes.
 - **Streaming only:** the proxy hands `upstream.body` straight to the client. Videos are never
   buffered in memory; range requests are forwarded so previews can seek.
-- **Lightweight:** no `googleapis`, no `yt-dlp`, no `ffmpeg`, no WASM. The only runtime
-  dependencies are `html-to-image`, `gifenc`, and `fflate`.
+- **Lightweight:** no `googleapis`, no `yt-dlp`, no server-side `ffmpeg`, no WASM. The only
+  runtime dependencies are `html-to-image`, `gifenc`, and `fflate`.
+- **Bluesky without keys:** post and profile metadata comes from `public.api.bsky.app`. Video
+  blobs resolve through the author's PDS (`plc.directory` for `did:plc`, with a
+  `bsky.social` `describeRepo` fallback) and stream through the same proxy.
 
 ## Quick start
 
@@ -150,34 +160,41 @@ of one upload.
 
 | Endpoint | Query | Returns |
 | --- | --- | --- |
-| `GET /api/tweet` | `url` or `id`, optional `sizes=1` | Normalized tweet: author, text, stats, photos, video variants, GIFs |
-| `GET /api/profile` | `handle`, `url`, `id:123`, or a tweet URL | Normalized profile: avatar, banner, counts, metadata |
-| `GET /api/thread` | `url` or `id` of the last tweet | Normalized tweets in chronological order, plus `truncated` and `incomplete` flags |
+| `GET /api/tweet` | `url` or `id`, optional `sizes=1` | Normalized post from X or Bluesky: author, text, stats, photos, video variants, GIFs, quotes |
+| `GET /api/profile` | `handle`, `url`, `id:123`, an X tweet URL, or a Bluesky profile/post URL | Normalized profile: avatar, banner, counts, metadata |
+| `GET /api/bsky-media` | `actor` (Bluesky handle, DID, or profile URL), optional `cursor` | Bluesky profile plus normalized posts and the next pagination cursor |
+| `GET /api/thread` | `url` or `id` of the last X tweet | Normalized X tweets in chronological order, plus `truncated` and `incomplete` flags |
 | `GET /api/download` | `url` | Streams media with `Content-Disposition: attachment` |
 | `GET /api/media` | `url` | Same stream with `Content-Disposition: inline` (previews, canvas, GIF conversion) |
 
-Tweet lookups use FxTwitter first. If it returns 404 or fails, Sedara retries the same tweet
-through VxTwitter and normalizes the response into the same model.
+X lookups use FxTwitter first. If it returns 404 or fails, Sedara retries the same tweet through
+VxTwitter and normalizes the response into the same model. Bluesky URLs are detected first and
+normalized from the public API; X behavior is unchanged.
 
 Add `sizes=1` to `/api/tweet` to include exact MP4 file sizes. Sedara issues parallel `HEAD`
-requests to `video.twimg.com` with a 2.5-second timeout; if a request fails or omits
+requests to allowlisted video hosts with a 2.5-second timeout; if a request fails or omits
 `Content-Length`, the size falls back to `bitrate × duration / 8` and is marked estimated
-(`sizeEstimated: true`).
+(`sizeEstimated: true`). Bluesky blob sizes come from the post record and are preserved.
 
 ```bash
 curl "http://localhost:5173/api/tweet?url=https://x.com/jack/status/20&sizes=1"
 curl "http://localhost:5173/api/profile?handle=id:783214"
 curl "http://localhost:5173/api/thread?url=https://x.com/statusisdown/status/2128389744270729709"
+curl "http://localhost:5173/api/tweet?url=https://bsky.app/profile/bsky.app/post/3n4pwhcnzok2b&sizes=1"
+curl "http://localhost:5173/api/bsky-media?actor=bsky.app"
 curl -OJ "http://localhost:5173/api/download?url=https://pbs.twimg.com/media/....jpg?name=orig"
 ```
 
 ## Security model
 
-- **Host allowlist:** `/api/download` and `/api/media` accept only `https://pbs.twimg.com` and
-  `https://video.twimg.com`. Credentials in URLs, non-standard ports, non-HTTPS schemes and
-  lookalike hostnames are rejected.
-- **No redirects:** upstream requests use `redirect: 'manual'`; a redirect is a 502, so the
-  allowlist cannot be bypassed with a 30x.
+- **Host allowlist:** `/api/download` and `/api/media` accept only HTTPS URLs on
+  `pbs.twimg.com`, `video.twimg.com`, `cdn.bsky.app`, `video.bsky.app`,
+  `video.cdn.bsky.app`, `bsky.social`, and `*.host.bsky.network`. Credentials in URLs,
+  non-standard ports, non-HTTPS schemes, trailing dots and lookalike hostnames are rejected.
+- **Validated redirects:** upstream requests use `redirect: 'manual'`. The only redirects Sedara
+  follows are re-validated allowlisted hosts, plus Bluesky PDS blob redirects to
+  `*.r2.cloudflarestorage.com` under `/blocks/`. Anything else is a 502, so the allowlist cannot
+  be bypassed with a 30x.
 - **No buffering:** `new Response(upstream.body, { headers })` pipes bytes directly.
 - **Attachment by default:** downloads carry `Content-Disposition: attachment` and media responses
   carry `default-src 'none'; sandbox`.
@@ -220,7 +237,7 @@ src/
 │  ├─ client/              # api, download, zip, counter, fonts, themes, gif, drive, thread, image, xurl, affiliate, avatar
 │  ├─ components/          # UI primitives (Icon, UrlForm, TweetPreview, …)
 │  ├─ data/                # affiliates.json community directory
-│  ├─ server/              # fxtwitter, normalize, media, proxy, urls, rate-limit, http
+│  ├─ server/              # fxtwitter, vx, bsky, normalize, media, proxy, urls, rate-limit, http
 │  ├─ parse.ts             # shared URL/ID parsing
 │  ├─ snowflake.ts         # ID → timestamp decoding
 │  ├─ tools.ts             # navigation metadata
@@ -228,9 +245,9 @@ src/
 └─ routes/
    ├─ +layout.svelte       # sidebar shell
    ├─ +page.svelte         # landing page
-   ├─ photo/ batch/ video/ gif/ profile/ thread/ clean/ strip-exif/
+   ├─ photo/ batch/ video/ gif/ profile/ bsky-media/ thread/ clean/ strip-exif/
    ├─ tweet-to-image/ counter/ id/ fonts/ save/ affiliates/
-   └─ api/{tweet,profile,thread,download,media,affiliates}/+server.ts
+   └─ api/{tweet,profile,thread,bsky-media,download,media,affiliates}/+server.ts
 ```
 
 SvelteKit 3 keeps configuration in `vite.config.ts` — there is no `svelte.config.js`. Internal
@@ -247,5 +264,6 @@ Sedara is licensed under the **GNU Affero General Public License v3.0**. See
 [LICENSE](./LICENSE). If you run a modified version as a network service, the AGPL requires you
 to offer its source to users.
 
-Sedara is not affiliated with X Corp. Metadata is provided by FxTwitter; media remains the
-property of its respective owners.
+Sedara is not affiliated with X Corp. or Bluesky Social PBC. X metadata is provided by FxTwitter
+and VxTwitter; Bluesky metadata comes from the public Bluesky API. Media remains the property of
+its respective owners.

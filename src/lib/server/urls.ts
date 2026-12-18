@@ -1,11 +1,20 @@
 /**
  * Media URL validation for the streaming proxy.
  *
- * The proxy is intentionally narrow: only the two hostnames that serve X media
+ * The proxy is intentionally narrow: only official X and Bluesky media hosts
  * may be fetched. This keeps `/api/download` and `/api/media` from becoming an
  * open proxy that could be used for SSRF or bandwidth abuse.
  */
-export const ALLOWED_MEDIA_HOSTS = ['pbs.twimg.com', 'video.twimg.com'] as const;
+export const ALLOWED_MEDIA_HOSTS = [
+  'pbs.twimg.com',
+  'video.twimg.com',
+  'cdn.bsky.app',
+  'video.bsky.app',
+  'video.cdn.bsky.app',
+  'bsky.social'
+] as const;
+
+export const ALLOWED_MEDIA_HOST_SUFFIXES = ['.host.bsky.network'] as const;
 
 const allowedHosts = new Set<string>(ALLOWED_MEDIA_HOSTS);
 const MAX_URL_LENGTH = 2048;
@@ -25,6 +34,14 @@ const EXTENSIONS: Record<string, string> = {
 export function extensionForContentType(contentType: string | null | undefined): string {
   if (!contentType) return 'bin';
   return EXTENSIONS[contentType.split(';')[0]!.trim().toLowerCase()] ?? 'bin';
+}
+
+export function isAllowedMediaHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (allowedHosts.has(host)) return true;
+  return ALLOWED_MEDIA_HOST_SUFFIXES.some(
+    (suffix) => host.endsWith(suffix) && host.length > suffix.length
+  );
 }
 
 export class MediaUrlError extends Error {
@@ -61,10 +78,14 @@ export function assertAllowedMediaUrl(raw: string | null): URL {
   if (url.port && url.port !== '443') {
     throw new MediaUrlError('Non-standard ports are not allowed.');
   }
-  if (!allowedHosts.has(url.hostname)) {
-    throw new MediaUrlError(
-      `Host "${url.hostname}" is not allowed. Only ${ALLOWED_MEDIA_HOSTS.join(' and ')} can be proxied.`
-    );
+  if (url.hostname.endsWith('.')) {
+    throw new MediaUrlError('Hostnames with a trailing dot are not allowed.');
+  }
+  if (url.hostname.split('.').some((label) => label.length === 0)) {
+    throw new MediaUrlError('Malformed hostnames are not allowed.');
+  }
+  if (!isAllowedMediaHost(url.hostname)) {
+    throw new MediaUrlError('That host is not an official X or Bluesky media host.');
   }
 
   return url;

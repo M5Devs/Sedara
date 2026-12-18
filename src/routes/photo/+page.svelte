@@ -46,7 +46,7 @@
       authorName: tweet?.author.name || tweet?.author.screenName,
       text: tweet?.text,
       tweetId: tweet?.id,
-      extension: extensionFromUrl(photo.originalUrl, 'jpg'),
+      extension: photo.extension ?? extensionFromUrl(photo.originalUrl, 'jpg'),
       index,
       total: photos.length
     });
@@ -115,12 +115,12 @@
 
 <svelte:head>
   <title>Photo Downloader · Sedara</title>
-  <meta name="description" content="Download every photo from a tweet at original resolution." />
+  <meta name="description" content="Download every photo from an X or Bluesky post at original resolution." />
 </svelte:head>
 
 <ToolHeader
   title="Photo Downloader"
-  description="Paste a tweet URL and get every attached photo at full resolution. Sedara rewrites the CDN URL to ?name=orig, which returns the untouched upload instead of a resized copy."
+  description="Paste an X or Bluesky post URL and get every attached photo at full resolution. For X, Sedara rewrites the CDN URL to ?name=orig; Bluesky photos use the feed_fullsize CDN URL."
   icon="photo"
   eyebrow="Media"
 />
@@ -132,8 +132,8 @@
       onsubmit={run}
       {loading}
       submitLabel="Get photos"
-      examples={['https://x.com/SpaceX/status/1732824684683784516']}
-      hint="Works with x.com, twitter.com, fxtwitter.com and bare numeric tweet IDs."
+      examples={['https://x.com/SpaceX/status/1732824684683784516', 'https://bsky.app/profile/bsky.app/post/3n2m24be4e223']}
+      hint="Works with x.com, twitter.com, fxtwitter.com, bsky.app post URLs and bare numeric tweet IDs."
     />
   </div>
 
@@ -147,7 +147,7 @@
     {#if photos.length === 0}
       <Alert
         type="info"
-        message="This tweet has no photos. Try the Video or GIF downloader instead."
+        message="This post has no photos. Try the Video or GIF downloader instead."
       />
     {:else}
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -155,7 +155,11 @@
           <h2 class="text-lg font-semibold text-white">
             {photos.length} photo{photos.length === 1 ? '' : 's'}
           </h2>
-          <p class="text-xs text-mist-500">All URLs are forced to <span class="kbd">name=orig</span>.</p>
+          <p class="text-xs text-mist-500">
+            {tweet.platform === 'bluesky'
+              ? 'Bluesky photos use the full-size CDN URL.'
+              : 'All URLs are forced to name=orig.'}
+          </p>
         </div>
         {#if photos.length > 1}
           <div class="flex flex-wrap gap-2">
@@ -186,7 +190,7 @@
             <div class="relative bg-ink-900">
               <img
                 src={inlineMediaSrc(photo.originalUrl)}
-                alt={photo.altText ?? `Photo ${index + 1} from the tweet`}
+                alt={photo.altText ?? `Photo ${index + 1} from the post`}
                 class="aspect-[4/3] w-full object-contain"
                 loading="lazy"
               />
